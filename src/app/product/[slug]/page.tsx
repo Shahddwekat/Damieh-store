@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Logo from "@/components/Logo";
+import ProductOptions from "@/components/ProductOptions";
+import { products } from "@/data/products";
+
+type ProductPageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+// Tells Next.js which product pages to prepare in advance
+export function generateStaticParams() {
+  return products.map((product) => ({ slug: product.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = products.find((item) => item.slug === slug);
+
+  return {
+    title: product ? `${product.name} | ضَمّة` : "ضَمّة",
+    description: product?.description,
+  };
+}
+
+export default async function ProductPage({ params }: ProductPageProps) {
+  const { slug } = await params;
+  const product = products.find((item) => item.slug === slug);
+
+  if (!product) notFound();
+
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:py-12">
+      <nav aria-label="مسار الصفحة" className="text-sm text-muted">
+        <Link href="/" className="hover:text-action">
+          الرئيسية
+        </Link>
+        <span className="mx-2">/</span>
+        <span>{product.name}</span>
+      </nav>
+
+      <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
+        {/* Placeholder: the product photos will go here */}
+        <div className="flex aspect-square items-center justify-center rounded-md bg-surface">
+          <Logo className="w-36 text-ink/20" />
+        </div>
+
+        <div>
+          <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>
+          <p className="mt-3 text-2xl font-bold">{product.price} ₪</p>
+          <p className="mt-4 leading-8 text-muted">{product.description}</p>
+          {product.material && (
+            <p className="mt-2 text-muted">المادة: {product.material}</p>
+          )}
+
+          <ProductOptions product={product} />
+        </div>
+      </div>
+    </main>
+  );
+}

@@ -1,28 +1,35 @@
+import Link from "next/link";
 import Logo from "@/components/Logo";
+import type { Product } from "@/data/products";
 
 type ProductCardProps = {
-  name: string;
-  price: number;
+  product: Product;
 };
 
-export default function ProductCard({ name, price }: ProductCardProps) {
-  return (
-    <article className="flex flex-col overflow-hidden rounded-md border border-ink/10 bg-surface">
-      {/* Placeholder: the product photo will go here */}
-      <div className="flex aspect-square items-center justify-center bg-ink/5">
-        <Logo className="w-20 text-ink/20" />
-      </div>
+export default function ProductCard({ product }: ProductCardProps) {
+  const isSoldOut = product.stock === 0;
 
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-medium">{name}</h3>
-        <p className="mt-1 text-lg font-bold">{price} ₪</p>
-        <button
-          type="button"
-          className="mt-4 rounded-md bg-action px-3 py-3 text-sm font-medium text-white transition-colors hover:bg-action-dark"
-        >
-          أضيفي للسلة
-        </button>
-      </div>
+  return (
+    <article className="overflow-hidden rounded-md border border-ink/10 bg-surface">
+      <Link href={`/product/${product.slug}`} className="group flex h-full flex-col">
+        {/* Placeholder: the product photo will go here */}
+        <div className="relative flex aspect-square items-center justify-center bg-ink/5">
+          <Logo className="w-20 text-ink/20" />
+          {isSoldOut && (
+            <span className="absolute start-3 top-3 rounded-md bg-ink px-3 py-1 text-sm text-white">
+              نفدت الكمية
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="font-medium">{product.name}</h3>
+          <p className="mt-1 text-lg font-bold">{product.price} ₪</p>
+          <span className="mt-4 rounded-md bg-action px-3 py-3 text-center text-sm font-medium text-white transition-colors group-hover:bg-action-dark">
+            شوفي المنتج
+          </span>
+        </div>
+      </Link>
     </article>
   );
 }
