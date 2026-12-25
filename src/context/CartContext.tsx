@@ -1,0 +1,268 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { products } from "@/data/products";
+
+export type CartItem = {
+  slug: string;
+  color?: string;
+  size?: string;
+  quantity: number;
+};
+
+type CartContextType = {
+  items: CartItem[];
+  totalItems: number;
+  subtotal: number;
+  isReady: boolean;
+  addToCart: (item: CartItem) => boolean;
+  removeFromCart: (item: CartItem) => void;
+  updateQuantity: (item: CartItem, quantity: number) => void;
+  clearCart: () => void;
+};
+
+const CartContext = createContext<CartContextType | null>(null);
+
+const STORAGE_KEY = "damieh-cart";
+
+// Check if two items have the same options
+function isSameItem(a: CartItem, b: CartItem) {
+  return (
+    a.slug === b.slug &&
+    a.color === b.color &&
+    a.size === b.size
+  );
+}
+
+// Get available stock for the selected options
+function getAvailableStock(item: CartItem) {
+  const product = products.find((p) => p.slug === item.slug);
+
+  if (!product) return 0;
+
+  if (product.variants) {
+    const variant = product.variants.find(
+      (v) =>
+        v.color === item.color &&
+        v.size === item.size
+    );
+
+    return variant?.stock ?? 0;
+  }
+
+  if (item.color !== undefined || item.size !== undefined) {
+    return 0;
+  }
+
+  return product.stock;
+}
+
+// Validate saved cart data
+function restoreCart(data: unknown): CartItem[] {
+  if (!Array.isArray(data)) return [];
+
+  const restored: CartItem[] = [];
+
+  for (const entry of data) {
+    if (
+      !entry ||
+      typeof entry.slug !== "string" ||
+      !Number.isSafeInteger(entry.quantity) ||
+      entry.quantity < 1
+    ) {
+      continue;
+    }
+
+    const item: CartItem = {
+      slug: entry.slug,
+      color: entry.color,
+      size: entry.size,
+      quantity: entry.quantity,
+    };
+
+    const stock = getAvailableStock(item);
+
+    if (stock <= 0) continue;
+
+    const existing = restored.find((i) => isSameItem(i, item));
+
+    if (existing) {
+      existing.quantity = Math.min(
+        existing.quantity + item.quantity,
+        stock
+      );
+    } else {
+      restored.push({
+        ...item,
+        quantity: Math.min(item.quantity, stock),
+      });
+    }
+  }
+
+  return restored;
+}
+
+export function CartProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isReady, setIsReady] = useState(false);
+
+  // Load cart from localStorage
+  useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem(STORAGE_KEY);
+
+      if (savedCart) {
+        setItems(restoreCart(JSON.parse(savedCart)));
+      }
+    } catch (error) {
+      console.error("Failed to load cart:", error);
+    } finally {
+      setIsReady(true);
+    }
+  }, []);
+
+  // Save cart whenever it changes
+  useEffect(() => {
+    if (!isReady) return;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (error) {
+      console.error("Failed to save cart:", error);
+    }
+  }, [items, isReady]);
+
+  // Add product to cart
+  function addToCart(item: CartItem): boolean {
+    if (
+      !isReady ||
+      !Number.isSafeInteger(item.quantity) ||
+      item.quantity < 1
+    ) {
+      return false;
+    }
+
+    const stock = getAvailableStock(item);
+
+    const existingItem = items.find((i) =>
+      isSameItem(i, item)
+    );
+
+    const currentQuantity = existingItem?.quantity ?? 0;
+
+    if (currentQuantity + item.quantity > stock) {
+      return false;
+    }
+
+    setItems((previous) => {
+      const existing = previous.find((i) =>
+        isSameItem(i, item)
+      );
+
+      if ((existing?.quantity ?? 0) + item.quantity > stock) {
+        return previous;
+      }
+
+      if (existing) {
+        return previous.map((i) =>
+          isSameItem(i, item)
+            ? { ...i, quantity: i.quantity + item.quantity }
+            : i
+        );
+      }
+
+      return [...previous, item];
+    });
+
+    return true;
+  }
+
+  // Remove product from cart
+  function removeFromCart(item: CartItem) {
+    setItems((previous) =>
+      previous.filter((i) => !isSameItem(i, item))
+    );
+  }
+
+  // Update product quantity
+  function updateQuantity(item: CartItem, quantity: number) {
+    if (!Number.isSafeInteger(quantity)) return;
+
+    if (quantity <= 0) {
+      removeFromCart(item);
+      return;
+    }
+
+    const stock = getAvailableStock(item);
+
+    if (quantity > stock) return;
+
+    setItems((previous) =>
+      previous.map((i) =>
+        isSameItem(i, item)
+          ? { ...i, quantity }
+          : i
+      )
+    );
+  }
+
+  // Empty the cart
+  function clearCart() {
+    setItems([]);
+  }
+
+  // Calculate total number of pieces
+  const totalItems = items.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  // Calculate subtotal
+  const subtotal = items.reduce((total, item) => {
+    const product = products.find(
+      (p) => p.slug === item.slug
+    );
+
+    return total + (product?.price ?? 0) * item.quantity;
+  }, 0);
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        totalItems,
+        subtotal,
+        isReady,
+        addToCart,
+        removeFromCart,
+        updateQuantity,
+        clearCart,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+
+  if (!context) {
+    throw new Error(
+      "useCart must be used within a CartProvider"
+    );
+  }
+
+  return context;
+}
