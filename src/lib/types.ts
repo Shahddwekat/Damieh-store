@@ -41,3 +41,26 @@ export type StoreSettings = {
   instagramUrl: string;
   tiktokUrl: string;
 };
+
+export type DeliveryRegion = {
+  id: number;
+  name: string;
+  fee: number;
+  estimatedTime?: string;
+  // When empty, the customer types her city and pays the region's fee
+  cities: { name: string; fee?: number }[];
+};
+
+export type OrderSummary = {
+  orderNumber: number;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  items: {
+    name: string;
+    color: string | null;
+    size: string | null;
+    price: number;
+    quantity: number;
+  }[];
+};

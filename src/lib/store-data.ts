@@ -1,6 +1,12 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { supabase } from "@/lib/supabase";
-import type { Category, Product, StoreSettings } from "@/lib/types";
+import type {
+  Category,
+  DeliveryRegion,
+  OrderSummary,
+  Product,
+  StoreSettings,
+} from "@/lib/types";
 
 // The shape of one product as it arrives from the database
 type ProductRow = {
@@ -129,4 +135,50 @@ export async function getSettings(): Promise<StoreSettings> {
     instagramUrl: data.instagram_url ?? "",
     tiktokUrl: data.tiktok_url ?? "",
   };
+}
+
+type RegionRow = {
+  id: number;
+  name: string;
+  fee: number;
+  estimated_time: string | null;
+  delivery_cities: { name: string; fee: number | null; is_enabled: boolean }[];
+};
+
+export async function getDeliveryRegions(): Promise<DeliveryRegion[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase
+    .from("delivery_regions")
+    .select("id, name, fee, estimated_time, delivery_cities (name, fee, is_enabled)")
+    .eq("is_enabled", true)
+    .order("sort_order")
+    .order("name", { referencedTable: "delivery_cities" })
+    .overrideTypes<RegionRow[], { merge: false }>();
+
+  if (error) throw new Error(`Could not load delivery: ${error.message}`);
+
+  return data.map((region) => ({
+    id: region.id,
+    name: region.name,
+    fee: region.fee,
+    estimatedTime: region.estimated_time ?? undefined,
+    cities: region.delivery_cities
+      .filter((city) => city.is_enabled)
+      .map((city) => ({ name: city.name, fee: city.fee ?? undefined })),
+  }));
+}
+
+// Never cached: each order belongs to one customer
+export async function getOrderSummary(id: string): Promise<OrderSummary | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const { data, error } = await supabase.rpc("get_order_summary", {
+    p_order_id: id,
+  });
+
+  if (error) throw new Error(`Could not load the order: ${error.message}`);
+  return data as OrderSummary | null;
 }
