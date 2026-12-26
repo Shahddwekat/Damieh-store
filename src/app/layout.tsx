@@ -14,12 +14,34 @@ export const metadata: Metadata = {
   description: "إكسسوارات وحقائب وهدايا من ضَمّة",
 };
 
+// Runs before anything is drawn, so the homepage never flashes before the logo
+// animation. It plays once per visit, and not for people who turned off motion.
+const introScript = `
+try {
+  if (
+    location.pathname === "/" &&
+    !sessionStorage.getItem("damieh-intro") &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    sessionStorage.setItem("damieh-intro", "seen");
+    document.documentElement.dataset.intro = "play";
+  }
+} catch {}
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={arabicFont.variable}>
+    <html
+      lang="ar"
+      dir="rtl"
+      className={arabicFont.variable}
+      // The script below adds data-intro before React starts
+      suppressHydrationWarning
+    >
       <body className="flex min-h-screen flex-col font-sans antialiased">
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
         {children}
       </body>
     </html>

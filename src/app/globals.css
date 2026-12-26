@@ -21,3 +21,20 @@ body {
   background-color: var(--color-cream);
   color: var(--color-ink);
 }
+
+/* The logo animation at the start: hidden unless the script in layout.tsx
+   asks for it. If something goes wrong, it leaves by itself. */
+.intro {
+  display: none;
+}
+
+[data-intro="play"] .intro {
+  display: flex;
+  animation: intro-safety 0s 9s forwards;
+}
+
+@keyframes intro-safety {
+  to {
+    visibility: hidden;
+  }
+}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ShopBrowser from "@/components/ShopBrowser";
-import { getCategories, getProducts } from "@/lib/store-data";
+import SyncCart from "@/components/SyncCart";
+import { getCatalog, getCategories } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "المتجر | ضَمّة",
@@ -23,15 +24,16 @@ function ShopLoading() {
 }
 
 export default async function ShopPage() {
-  const [products, categories] = await Promise.all([
-    getProducts(),
+  const [catalog, categories] = await Promise.all([
+    getCatalog(),
     getCategories(),
   ]);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 md:py-14">
+      <SyncCart catalog={catalog} />
       <Suspense fallback={<ShopLoading />}>
-        <ShopBrowser products={products} categories={categories} />
+        <ShopBrowser products={catalog.products} categories={categories} />
       </Suspense>
     </main>
   );

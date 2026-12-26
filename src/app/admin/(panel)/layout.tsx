@@ -9,24 +9,32 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+const sections = [
+  { name: "الطلبات", href: "/admin" },
+  { name: "المنتجات", href: "/admin/products" },
+];
+
 export default function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <>
       <header className="border-b border-ink/10 bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 py-2">
           <div className="flex items-center gap-6">
             <Link href="/admin" aria-label="لوحة التحكم">
               <Logo className="w-16 text-brand" />
             </Link>
-            <nav aria-label="أقسام لوحة التحكم">
-              <Link
-                href="/admin"
-                className="flex min-h-11 items-center font-bold hover:text-action"
-              >
-                الطلبات
-              </Link>
+            <nav aria-label="أقسام لوحة التحكم" className="flex gap-5">
+              {sections.map((section) => (
+                <Link
+                  key={section.href}
+                  href={section.href}
+                  className="flex min-h-11 items-center font-bold hover:text-action"
+                >
+                  {section.name}
+                </Link>
+              ))}
             </nav>
           </div>
 

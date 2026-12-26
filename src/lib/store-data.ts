@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import type {
+  Catalog,
   Category,
   DeliveryRegion,
   OrderSummary,
@@ -18,6 +19,7 @@ type ProductRow = {
   sale_price: number | null;
   made_to_order: boolean;
   product_categories: { categories: { slug: string } | null }[];
+  product_images: { path: string }[];
   product_variants: {
     id: number;
     color_name: string | null;
@@ -51,6 +53,7 @@ function toProduct(row: ProductRow): Product {
     categories: row.product_categories.flatMap((link) =>
       link.categories ? [link.categories.slug] : [],
     ),
+    images: row.product_images.map((image) => image.path),
     colors:
       colors.size > 0
         ? Array.from(colors, ([name, hex]) => ({ name, hex }))
@@ -71,7 +74,7 @@ function toProduct(row: ProductRow): Product {
 
 // Pages keep a copy of the data and ask the database again after a minute.
 // The "store" tag will let the dashboard refresh the site immediately.
-export async function getProducts(): Promise<Product[]> {
+export async function getCatalog(): Promise<Catalog> {
   "use cache";
   cacheLife("minutes");
   cacheTag("store");
@@ -81,15 +84,21 @@ export async function getProducts(): Promise<Product[]> {
     .select(
       `slug, name, description, material, price, sale_price, made_to_order,
        product_categories (categories (slug)),
+       product_images (path),
        product_variants (id, color_name, color_hex, size, stock)`,
     )
     .eq("is_visible", true)
     .order("created_at", { ascending: false })
     .order("sort_order", { referencedTable: "product_variants" })
+    .order("sort_order", { referencedTable: "product_images" })
     .overrideTypes<ProductRow[], { merge: false }>();
 
   if (error) throw new Error(`Could not load products: ${error.message}`);
-  return data.map(toProduct);
+  return { products: data.map(toProduct), loadedAt: Date.now() };
+}
+
+export async function getProducts() {
+  return (await getCatalog()).products;
 }
 
 export async function getProduct(slug: string) {

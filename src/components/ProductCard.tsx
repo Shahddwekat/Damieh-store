@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
 import Price from "@/components/Price";
+import ProductImage from "@/components/ProductImage";
 import type { Product } from "@/lib/types";
 
 type ProductCardProps = {
@@ -13,9 +13,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <article className="overflow-hidden rounded-md border border-ink/10 bg-surface">
       <Link href={`/product/${product.slug}`} className="group flex h-full flex-col">
-        {/* Placeholder: the product photo will go here */}
         <div className="relative flex aspect-square items-center justify-center bg-ink/5">
-          <Logo className="w-20 text-ink/20" />
+          <ProductImage
+            path={product.images[0]}
+            alt={product.name}
+            sizes="(min-width: 1024px) 280px, 50vw"
+            logoClassName="w-20"
+          />
           {product.madeToOrder && !isSoldOut && (
             <span className="absolute start-3 top-3 rounded-md bg-cream px-3 py-1 text-sm font-medium">
               شغل إيد بالطلب

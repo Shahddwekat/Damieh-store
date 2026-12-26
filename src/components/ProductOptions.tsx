@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { MessageCircle, Minus, Plus } from "lucide-react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { Check, MessageCircle, Minus, Plus } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 
@@ -14,12 +14,36 @@ export default function ProductOptions(props: Props) {
   return <Options key={props.product.slug} {...props} />;
 }
 
+// A quick "pop", skipped for people who turned off animations on their device
+function popButton(button: HTMLElement) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  button.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: "scale(0.96)", offset: 0.25 },
+      { transform: "scale(1.05)", offset: 0.6 },
+      { transform: "scale(1)" },
+    ],
+    { duration: 350, easing: "ease-out" },
+  );
+}
+
 function Options({ product, whatsappNumber }: Props) {
   const [color, setColor] = useState(product.colors?.[0]?.name);
   const [size, setSize] = useState(product.sizes?.[0]);
   const [quantity, setQuantity] = useState(1);
   const [notice, setNotice] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
+  // Counts successful clicks: above zero, the button itself says "added"
+  const [addedCount, setAddedCount] = useState(0);
+  const isAdded = addedCount > 0;
+
+  // The button goes back to normal after two seconds
+  useEffect(() => {
+    if (addedCount === 0) return;
+    const timer = setTimeout(() => setAddedCount(0), 2000);
+    return () => clearTimeout(timer);
+  }, [addedCount]);
 
   const { addToCart, isReady } = useCart();
 
@@ -41,11 +65,11 @@ function Options({ product, whatsappNumber }: Props) {
   function resetQuantity() {
     setQuantity(1);
     setNotice("");
-    setIsSuccess(false);
+    setAddedCount(0);
   }
 
   // Add product to cart
-  function handleAddToCart() {
+  function handleAddToCart(event: MouseEvent<HTMLButtonElement>) {
     if (soldOut || !isReady) return;
 
     const success = addToCart({
@@ -56,19 +80,19 @@ function Options({ product, whatsappNumber }: Props) {
     });
 
     if (success) {
-      setIsSuccess(true);
-      setNotice("تمت الإضافة للسلة بنجاح ♡");
+      setAddedCount((current) => current + 1);
+      popButton(event.currentTarget);
+      setNotice("");
       setQuantity(1);
     } else {
-      setIsSuccess(false);
-      setNotice("الكمية المطلوبة تتجاوز المخزون المتوفر");
+      setAddedCount(0);
+      setNotice("ما في كمية كافية، ممكن القطعة موجودة بسلتك");
     }
   }
 
   // Order through WhatsApp
   function orderOnWhatsApp() {
     if (!whatsappNumber) {
-      setIsSuccess(false);
       setNotice("الطلب عبر واتساب رح يتوفر قريباً");
       return;
     }
@@ -218,11 +242,16 @@ function Options({ product, whatsappNumber }: Props) {
           disabled={soldOut || !isReady}
           className={
             actionStyle +
-            " bg-[#c81e2b] text-white enabled:hover:bg-[#ad1824]"
+            " bg-action text-white enabled:hover:bg-action-dark"
           }
           onClick={handleAddToCart}
         >
-          {soldOut ? "نفدت الكمية" : "أضيفي للسلة"}
+          {isAdded && <Check size={20} aria-hidden="true" />}
+          {isAdded
+            ? "تمت الإضافة للسلة"
+            : soldOut
+              ? "نفدت الكمية"
+              : "أضيفي للسلة"}
         </button>
 
         {/* WhatsApp */}
@@ -239,18 +268,19 @@ function Options({ product, whatsappNumber }: Props) {
           اطلبي عبر واتساب
         </button>
 
-        {/* Success and error messages */}
+        {/* Only problems are written here. Success shows on the button, and
+            screen readers hear it from this line */}
         <p
           role="status"
           className={`text-center text-sm font-medium empty:sr-only ${
-            isSuccess && !soldOut
-              ? "text-green-700"
-              : "text-[#c81e2b]"
+            isAdded ? "sr-only" : "text-action"
           }`}
         >
-          {soldOut
-            ? "هذا الخيار غير متوفر حالياً"
-            : notice}
+          {isAdded
+            ? "تمت الإضافة للسلة"
+            : soldOut
+              ? "هذا الخيار غير متوفر حالياً"
+              : notice}
         </p>
 
       </div>

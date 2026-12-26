@@ -24,6 +24,8 @@ export type Product = {
   oldPrice?: number;
   description: string;
   categories: string[];
+  // Paths in storage, the main photo first
+  images: string[];
   material?: string;
   colors?: ProductColor[];
   sizes?: string[];
@@ -31,6 +33,12 @@ export type Product = {
   stock: number;
   madeToOrder: boolean;
   variants?: ProductVariant[];
+};
+
+// All products, and when they were read from the database
+export type Catalog = {
+  products: Product[];
+  loadedAt: number;
 };
 
 export type StoreSettings = {

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Logo from "@/components/Logo";
 import Price from "@/components/Price";
+import ProductGallery from "@/components/ProductGallery";
 import ProductOptions from "@/components/ProductOptions";
-import { getProduct, getProducts, getSettings } from "@/lib/store-data";
+import SyncCart from "@/components/SyncCart";
+import { getCatalog, getProduct, getProducts, getSettings } from "@/lib/store-data";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
@@ -34,7 +35,8 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = await getProduct(slug);
+  const catalog = await getCatalog();
+  const product = catalog.products.find((item) => item.slug === slug);
 
   if (!product) notFound();
 
@@ -42,6 +44,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:py-12">
+      <SyncCart catalog={catalog} />
       <nav aria-label="مسار الصفحة" className="text-sm text-muted">
         <Link href="/" className="hover:text-action">
           الرئيسية
@@ -51,10 +54,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </nav>
 
       <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
-        {/* Placeholder: the product photos will go here */}
-        <div className="flex aspect-square items-center justify-center rounded-md bg-surface">
-          <Logo className="w-36 text-ink/20" />
-        </div>
+        <ProductGallery
+          key={product.slug}
+          images={product.images}
+          name={product.name}
+        />
 
         <div>
           <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>

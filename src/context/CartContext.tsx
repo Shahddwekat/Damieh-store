@@ -2,13 +2,14 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
 
-import type { Product } from "@/lib/types";
+import type { Catalog, Product } from "@/lib/types";
 
 export type CartItem = {
   slug: string;
@@ -23,6 +24,7 @@ type CartContextType = {
   totalItems: number;
   subtotal: number;
   isReady: boolean;
+  syncCatalog: (catalog: Catalog) => void;
   addToCart: (item: CartItem) => boolean;
   removeFromCart: (item: CartItem) => void;
   updateQuantity: (item: CartItem, quantity: number) => void;
@@ -111,12 +113,23 @@ function restoreCart(products: Product[], data: unknown): CartItem[] {
 }
 
 export function CartProvider({
-  products,
+  catalog,
   children,
 }: {
-  products: Product[];
+  catalog: Catalog;
   children: ReactNode;
 }) {
+  const [latest, setLatest] = useState(catalog);
+  const products = latest.products;
+
+  // A tab can stay open while the store changes, so every page hands over its
+  // products, and the cart keeps the newest ones
+  const syncCatalog = useCallback((next: Catalog) => {
+    setLatest((current) =>
+      next.loadedAt > current.loadedAt ? next : current,
+    );
+  }, []);
+
   const [items, setItems] = useState<CartItem[]>([]);
   const [isReady, setIsReady] = useState(false);
 
@@ -250,6 +263,7 @@ export function CartProvider({
         totalItems,
         subtotal,
         isReady,
+        syncCatalog,
         addToCart,
         removeFromCart,
         updateQuantity,
