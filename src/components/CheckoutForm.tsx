@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { placeOrder } from "@/app/checkout/actions";
+import { placeOrder } from "@/app/(store)/checkout/actions";
 import FormField, { inputStyle } from "@/components/FormField";
 import { useCart } from "@/context/CartContext";
 import { checkoutSchema, type CheckoutInput } from "@/lib/checkout-schema";
