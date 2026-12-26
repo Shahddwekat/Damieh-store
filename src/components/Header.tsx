@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import Logo from "@/components/Logo";
+import { useCart } from "@/context/CartContext";
 
 // Temporary list: later it will come from the database
 const menuLinks = [
@@ -20,9 +21,12 @@ const iconButton =
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const { totalItems, isReady } = useCart();
+
   return (
     <header className="sticky top-0 z-10 border-b border-ink/10 bg-cream">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3">
+
         {/* Right side: menu */}
         <div>
           <button
@@ -35,7 +39,10 @@ export default function Header() {
             {isMenuOpen ? <X /> : <Menu />}
           </button>
 
-          <nav aria-label="القائمة الرئيسية" className="hidden gap-6 lg:flex">
+          <nav
+            aria-label="القائمة الرئيسية"
+            className="hidden gap-6 lg:flex"
+          >
             {menuLinks.map((link) => (
               <Link
                 key={link.href}
@@ -49,18 +56,46 @@ export default function Header() {
         </div>
 
         {/* Center: logo */}
-        <Link href="/" aria-label="الصفحة الرئيسية">
+        <Link
+          href="/"
+          aria-label="الصفحة الرئيسية"
+          onClick={() => setIsMenuOpen(false)}
+        >
           <Logo className="w-20 text-brand" />
         </Link>
 
         {/* Left side: search and cart */}
         <div className="flex justify-end gap-1">
-          <button type="button" className={iconButton} aria-label="بحث">
+
+          {/* Search */}
+          <button
+            type="button"
+            className={iconButton}
+            aria-label="بحث"
+          >
             <Search />
           </button>
-          <button type="button" className={iconButton} aria-label="سلة التسوق">
+
+          {/* Shopping cart */}
+          <Link
+            href="/cart"
+            className={`${iconButton} relative`}
+            aria-label={`سلة التسوق، عدد القطع ${totalItems}`}
+            onClick={() => setIsMenuOpen(false)}
+          >
             <ShoppingBag />
-          </button>
+
+            {/* Cart counter */}
+            {isReady && totalItems > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1 text-[11px] font-bold leading-none text-white"
+              >
+                {totalItems > 99 ? "99+" : totalItems}
+              </span>
+            )}
+          </Link>
+
         </div>
       </div>
 
