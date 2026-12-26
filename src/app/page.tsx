@@ -24,7 +24,7 @@ export default function HomePage() {
       <section id="new" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20">
         <h2 className="text-2xl font-bold md:text-3xl">وصل حديثاً</h2>
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-          {products.map((product) => (
+          {products.slice(0, 4).map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>

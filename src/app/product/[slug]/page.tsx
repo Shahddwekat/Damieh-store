@@ -56,6 +56,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <p className="mt-2 text-muted">المادة: {product.material}</p>
           )}
 
+          {product.madeToOrder && (
+            <p className="mt-4 border-s-2 border-brand ps-3 leading-7">
+              هاي القطعة بنعملها إلك عند الطلب.{" "}
+              <Link
+                href="/custom-order"
+                className="font-bold underline underline-offset-4 hover:text-action"
+              >
+                بدك تصميم خاص؟
+              </Link>
+            </p>
+          )}
+
           <ProductOptions product={product} />
         </div>
       </div>

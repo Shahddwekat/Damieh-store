@@ -123,6 +123,8 @@ export function CartProvider({
       const savedCart = localStorage.getItem(STORAGE_KEY);
 
       if (savedCart) {
+        // The saved cart can only be read in the browser, after the page loads
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setItems(restoreCart(JSON.parse(savedCart)));
       }
     } catch (error) {

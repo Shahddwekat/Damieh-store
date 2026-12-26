@@ -15,6 +15,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Placeholder: the product photo will go here */}
         <div className="relative flex aspect-square items-center justify-center bg-ink/5">
           <Logo className="w-20 text-ink/20" />
+          {product.madeToOrder && !isSoldOut && (
+            <span className="absolute start-3 top-3 rounded-md bg-cream px-3 py-1 text-sm font-medium">
+              شغل إيد بالطلب
+            </span>
+          )}
           {isSoldOut && (
             <span className="absolute start-3 top-3 rounded-md bg-ink px-3 py-1 text-sm text-white">
               نفدت الكمية

@@ -1,27 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import Logo from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
+import { categories } from "@/data/categories";
 
-// Temporary list: later it will come from the database
 const menuLinks = [
   { label: "وصل حديثاً", href: "/shop?sort=newest" },
-  { label: "مجوهرات", href: "/shop?category=jewelry" },
-  { label: "إكسسوارات الشعر", href: "/shop?category=hair" },
-  { label: "حقائب", href: "/shop?category=bags" },
-  { label: "هدايا", href: "/shop?category=gifts" },
+  ...categories.map((category) => ({
+    label: category.name,
+    href: `/shop?category=${category.slug}`,
+  })),
 ];
 
 const iconButton =
   "flex size-11 items-center justify-center rounded-md transition-colors hover:text-action";
 
 export default function Header() {
+  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const { totalItems, isReady } = useCart();
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const query = String(form.get("q") ?? "").trim();
+    setIsSearchOpen(false);
+    router.push(query ? `/shop?q=${encodeURIComponent(query)}` : "/shop");
+  }
 
   return (
     <header className="sticky top-0 z-10 border-b border-ink/10 bg-cream">
@@ -34,7 +45,10 @@ export default function Header() {
             className={`${iconButton} lg:hidden`}
             aria-label={isMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            onClick={() => {
+              setIsMenuOpen(!isMenuOpen);
+              setIsSearchOpen(false);
+            }}
           >
             {isMenuOpen ? <X /> : <Menu />}
           </button>
@@ -71,9 +85,14 @@ export default function Header() {
           <button
             type="button"
             className={iconButton}
-            aria-label="بحث"
+            aria-label={isSearchOpen ? "إغلاق البحث" : "بحث"}
+            aria-expanded={isSearchOpen}
+            onClick={() => {
+              setIsSearchOpen(!isSearchOpen);
+              setIsMenuOpen(false);
+            }}
           >
-            <Search />
+            {isSearchOpen ? <X /> : <Search />}
           </button>
 
           {/* Shopping cart */}
@@ -98,6 +117,32 @@ export default function Header() {
 
         </div>
       </div>
+
+      {/* Search */}
+      {isSearchOpen && (
+        <form
+          role="search"
+          onSubmit={handleSearch}
+          className="border-t border-ink/10 px-4 py-3"
+        >
+          <div className="mx-auto flex max-w-xl gap-2">
+            <input
+              type="search"
+              name="q"
+              autoFocus
+              aria-label="ابحثي عن منتج"
+              placeholder="شو بتدوري عليه؟"
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-ink/20 bg-surface px-4"
+            />
+            <button
+              type="submit"
+              className="rounded-md bg-action px-6 font-medium text-white transition-colors hover:bg-action-dark"
+            >
+              بحث
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Phone menu */}
       {isMenuOpen && (
