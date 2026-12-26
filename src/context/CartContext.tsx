@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { products } from "@/data/products";
+import type { Product } from "@/lib/types";
 
 export type CartItem = {
   slug: string;
@@ -18,6 +18,7 @@ export type CartItem = {
 };
 
 type CartContextType = {
+  products: Product[];
   items: CartItem[];
   totalItems: number;
   subtotal: number;
@@ -42,7 +43,7 @@ function isSameItem(a: CartItem, b: CartItem) {
 }
 
 // Get available stock for the selected options
-function getAvailableStock(item: CartItem) {
+function getAvailableStock(products: Product[], item: CartItem) {
   const product = products.find((p) => p.slug === item.slug);
 
   if (!product) return 0;
@@ -65,7 +66,7 @@ function getAvailableStock(item: CartItem) {
 }
 
 // Validate saved cart data
-function restoreCart(data: unknown): CartItem[] {
+function restoreCart(products: Product[], data: unknown): CartItem[] {
   if (!Array.isArray(data)) return [];
 
   const restored: CartItem[] = [];
@@ -87,7 +88,7 @@ function restoreCart(data: unknown): CartItem[] {
       quantity: entry.quantity,
     };
 
-    const stock = getAvailableStock(item);
+    const stock = getAvailableStock(products, item);
 
     if (stock <= 0) continue;
 
@@ -110,14 +111,16 @@ function restoreCart(data: unknown): CartItem[] {
 }
 
 export function CartProvider({
+  products,
   children,
 }: {
+  products: Product[];
   children: ReactNode;
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isReady, setIsReady] = useState(false);
 
-  // Load cart from localStorage
+  // Load the cart from localStorage, and check it again when stock changes
   useEffect(() => {
     try {
       const savedCart = localStorage.getItem(STORAGE_KEY);
@@ -125,14 +128,14 @@ export function CartProvider({
       if (savedCart) {
         // The saved cart can only be read in the browser, after the page loads
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setItems(restoreCart(JSON.parse(savedCart)));
+        setItems(restoreCart(products, JSON.parse(savedCart)));
       }
     } catch (error) {
       console.error("Failed to load cart:", error);
     } finally {
       setIsReady(true);
     }
-  }, []);
+  }, [products]);
 
   // Save cart whenever it changes
   useEffect(() => {
@@ -155,7 +158,7 @@ export function CartProvider({
       return false;
     }
 
-    const stock = getAvailableStock(item);
+    const stock = getAvailableStock(products, item);
 
     const existingItem = items.find((i) =>
       isSameItem(i, item)
@@ -206,7 +209,7 @@ export function CartProvider({
       return;
     }
 
-    const stock = getAvailableStock(item);
+    const stock = getAvailableStock(products, item);
 
     if (quantity > stock) return;
 
@@ -242,6 +245,7 @@ export function CartProvider({
   return (
     <CartContext.Provider
       value={{
+        products,
         items,
         totalItems,
         subtotal,

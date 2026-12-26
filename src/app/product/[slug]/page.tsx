@@ -2,15 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Logo from "@/components/Logo";
+import Price from "@/components/Price";
 import ProductOptions from "@/components/ProductOptions";
-import { products } from "@/data/products";
+import { getProduct, getProducts, getSettings } from "@/lib/store-data";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
 
 // Tells Next.js which product pages to prepare in advance
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const products = await getProducts();
+
+  // Next.js needs at least one page here, even while the store is empty
+  if (products.length === 0) return [{ slug: "empty" }];
+
   return products.map((product) => ({ slug: product.slug }));
 }
 
@@ -18,7 +24,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = products.find((item) => item.slug === slug);
+  const product = await getProduct(slug);
 
   return {
     title: product ? `${product.name} | ضَمّة` : "ضَمّة",
@@ -28,9 +34,11 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = products.find((item) => item.slug === slug);
+  const product = await getProduct(slug);
 
   if (!product) notFound();
+
+  const { whatsappNumber } = await getSettings();
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:py-12">
@@ -50,7 +58,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
         <div>
           <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>
-          <p className="mt-3 text-2xl font-bold">{product.price} ₪</p>
+          <p className="mt-3 text-2xl font-bold"><Price product={product} /></p>
           <p className="mt-4 leading-8 text-muted">{product.description}</p>
           {product.material && (
             <p className="mt-2 text-muted">المادة: {product.material}</p>
@@ -68,7 +76,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </p>
           )}
 
-          <ProductOptions product={product} />
+          <ProductOptions product={product} whatsappNumber={whatsappNumber} />
         </div>
       </div>
     </main>

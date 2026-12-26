@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ShopBrowser from "@/components/ShopBrowser";
-import { products } from "@/data/products";
+import { getCategories, getProducts } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "المتجر | ضَمّة",
@@ -22,11 +22,16 @@ function ShopLoading() {
   );
 }
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const [products, categories] = await Promise.all([
+    getProducts(),
+    getCategories(),
+  ]);
+
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 md:py-14">
       <Suspense fallback={<ShopLoading />}>
-        <ShopBrowser products={products} />
+        <ShopBrowser products={products} categories={categories} />
       </Suspense>
     </main>
   );

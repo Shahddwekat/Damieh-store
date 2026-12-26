@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { FaInstagram, FaTiktok } from "react-icons/fa6";
 import Logo from "@/components/Logo";
-import { store } from "@/data/store";
+import type { StoreSettings } from "@/lib/types";
 
-const socialLinks = [
-  { name: "إنستغرام", href: store.instagramUrl, Icon: FaInstagram },
-  { name: "تيك توك", href: store.tiktokUrl, Icon: FaTiktok },
-];
+type FooterProps = {
+  settings: StoreSettings;
+};
 
-export default function Footer() {
+export default function Footer({ settings }: FooterProps) {
+  // An account without a link is not shown
+  const socialLinks = [
+    { name: "إنستغرام", href: settings.instagramUrl, Icon: FaInstagram },
+    { name: "تيك توك", href: settings.tiktokUrl, Icon: FaTiktok },
+  ].filter((link) => link.href);
+
   return (
     <footer className="bg-brand py-12 text-cream">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 md:flex-row md:justify-between">

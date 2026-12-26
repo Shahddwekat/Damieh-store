@@ -6,7 +6,13 @@ import { MessageCircle } from "lucide-react";
 const field =
   "mt-2 min-h-12 w-full rounded-md border border-ink/20 bg-surface px-4 py-3";
 
-export default function CustomOrderForm() {
+type CustomOrderFormProps = {
+  whatsappNumber: string;
+};
+
+export default function CustomOrderForm({
+  whatsappNumber,
+}: CustomOrderFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -28,11 +34,8 @@ export default function CustomOrderForm() {
       .join("\n");
 
     // Until the number is set, WhatsApp opens and lets you pick a contact
-    const phone =
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "") ?? "";
-
     window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );

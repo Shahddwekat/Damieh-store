@@ -6,20 +6,24 @@ import { useRouter } from "next/navigation";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import Logo from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
-import { categories } from "@/data/categories";
-
-const menuLinks = [
-  { label: "وصل حديثاً", href: "/shop?sort=newest" },
-  ...categories.map((category) => ({
-    label: category.name,
-    href: `/shop?category=${category.slug}`,
-  })),
-];
+import type { Category } from "@/lib/types";
 
 const iconButton =
   "flex size-11 items-center justify-center rounded-md transition-colors hover:text-action";
 
-export default function Header() {
+type HeaderProps = {
+  categories: Category[];
+};
+
+export default function Header({ categories }: HeaderProps) {
+  const menuLinks = [
+    { label: "وصل حديثاً", href: "/shop?sort=newest" },
+    ...categories.map((category) => ({
+      label: category.name,
+      href: `/shop?category=${category.slug}`,
+    })),
+  ];
+
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);

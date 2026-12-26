@@ -1,16 +1,21 @@
 import ProductCard from "@/components/ProductCard";
-import { products } from "@/data/products";
+import { getProducts, getSettings } from "@/lib/store-data";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [products, settings] = await Promise.all([
+    getProducts(),
+    getSettings(),
+  ]);
+
   return (
     <main className="flex-1">
       {/* Hero */}
       <section className="mx-auto flex max-w-6xl flex-col items-center px-4 py-20 text-center md:py-28">
         <h1 className="text-4xl font-bold leading-snug md:text-6xl md:leading-snug">
-          تفاصيل صغيرة بتحلّي يومك
+          {settings.heroTitle}
         </h1>
         <p className="mt-4 max-w-md text-lg leading-8 text-muted">
-          إكسسوارات وحقائب وهدايا مختارة بحب، إلك أو لحدا بتحبيه.
+          {settings.heroText}
         </p>
         <a
           href="#new"

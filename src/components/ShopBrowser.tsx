@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
-import { categories } from "@/data/categories";
-import type { Product } from "@/data/products";
+import type { Category, Product } from "@/lib/types";
 
 type ShopBrowserProps = {
   products: Product[];
+  categories: Category[];
 };
 
 // Makes Arabic search forgiving: أ/إ/آ = ا, ة = ه, ى = ي, and no diacritics
@@ -33,7 +33,7 @@ function readPrice(value: string | null) {
 const priceField =
   "min-h-11 w-20 border-b border-ink/30 bg-transparent text-center text-ink outline-none focus:border-action";
 
-export default function ShopBrowser({ products }: ShopBrowserProps) {
+export default function ShopBrowser({ products, categories }: ShopBrowserProps) {
   const searchParams = useSearchParams();
   const [areFiltersOpen, setAreFiltersOpen] = useState(false);
 

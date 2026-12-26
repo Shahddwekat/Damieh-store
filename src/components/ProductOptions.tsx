@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import { MessageCircle, Minus, Plus } from "lucide-react";
-import type { Product } from "@/data/products";
+import type { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 
 type Props = {
   product: Product;
+  whatsappNumber: string;
 };
 
-export default function ProductOptions({ product }: Props) {
-  return <Options key={product.slug} product={product} />;
+export default function ProductOptions(props: Props) {
+  return <Options key={props.product.slug} {...props} />;
 }
 
-function Options({ product }: Props) {
+function Options({ product, whatsappNumber }: Props) {
   const [color, setColor] = useState(product.colors?.[0]?.name);
   const [size, setSize] = useState(product.sizes?.[0]);
   const [quantity, setQuantity] = useState(1);
@@ -66,10 +67,7 @@ function Options({ product }: Props) {
 
   // Order through WhatsApp
   function orderOnWhatsApp() {
-    const phone =
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
-
-    if (!phone) {
+    if (!whatsappNumber) {
       setIsSuccess(false);
       setNotice("الطلب عبر واتساب رح يتوفر قريباً");
       return;
@@ -88,7 +86,7 @@ function Options({ product }: Props) {
 
     window.open(
       "https://wa.me/" +
-        phone +
+        whatsappNumber +
         "?text=" +
         encodeURIComponent(message),
       "_blank",

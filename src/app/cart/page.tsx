@@ -11,10 +11,10 @@ import {
 
 import Logo from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
-import { products } from "@/data/products";
 
 export default function CartPage() {
   const {
+    products,
     items,
     totalItems,
     subtotal,

@@ -1,0 +1,132 @@
+import { cacheLife, cacheTag } from "next/cache";
+import { supabase } from "@/lib/supabase";
+import type { Category, Product, StoreSettings } from "@/lib/types";
+
+// The shape of one product as it arrives from the database
+type ProductRow = {
+  slug: string;
+  name: string;
+  description: string;
+  material: string | null;
+  price: number;
+  sale_price: number | null;
+  made_to_order: boolean;
+  product_categories: { categories: { slug: string } | null }[];
+  product_variants: {
+    id: number;
+    color_name: string | null;
+    color_hex: string | null;
+    size: string | null;
+    stock: number;
+  }[];
+};
+
+// Turns a database row into the shape the pages use
+function toProduct(row: ProductRow): Product {
+  const colors = new Map<string, string>();
+  const sizes = new Set<string>();
+
+  for (const variant of row.product_variants) {
+    if (variant.color_name) {
+      colors.set(variant.color_name, variant.color_hex ?? "#ffffff");
+    }
+    if (variant.size) sizes.add(variant.size);
+  }
+
+  const hasOptions = colors.size > 0 || sizes.size > 0;
+
+  return {
+    slug: row.slug,
+    name: row.name,
+    price: row.sale_price ?? row.price,
+    oldPrice: row.sale_price ? row.price : undefined,
+    description: row.description,
+    material: row.material ?? undefined,
+    categories: row.product_categories.flatMap((link) =>
+      link.categories ? [link.categories.slug] : [],
+    ),
+    colors:
+      colors.size > 0
+        ? Array.from(colors, ([name, hex]) => ({ name, hex }))
+        : undefined,
+    sizes: sizes.size > 0 ? Array.from(sizes) : undefined,
+    stock: row.product_variants.reduce((sum, item) => sum + item.stock, 0),
+    madeToOrder: row.made_to_order,
+    variants: hasOptions
+      ? row.product_variants.map((variant) => ({
+          id: variant.id,
+          color: variant.color_name ?? undefined,
+          size: variant.size ?? undefined,
+          stock: variant.stock,
+        }))
+      : undefined,
+  };
+}
+
+// Pages keep a copy of the data and ask the database again after a minute.
+// The "store" tag will let the dashboard refresh the site immediately.
+export async function getProducts(): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      `slug, name, description, material, price, sale_price, made_to_order,
+       product_categories (categories (slug)),
+       product_variants (id, color_name, color_hex, size, stock)`,
+    )
+    .eq("is_visible", true)
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "product_variants" })
+    .overrideTypes<ProductRow[], { merge: false }>();
+
+  if (error) throw new Error(`Could not load products: ${error.message}`);
+  return data.map(toProduct);
+}
+
+export async function getProduct(slug: string) {
+  const products = await getProducts();
+  return products.find((product) => product.slug === slug);
+}
+
+export async function getCategories(): Promise<Category[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug, name")
+    .eq("is_visible", true)
+    .order("sort_order")
+    .overrideTypes<Category[], { merge: false }>();
+
+  if (error) throw new Error(`Could not load categories: ${error.message}`);
+  return data;
+}
+
+export async function getSettings(): Promise<StoreSettings> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase
+    .from("store_settings")
+    .select(
+      "hero_title, hero_text, announcement, whatsapp_number, instagram_url, tiktok_url",
+    )
+    .single();
+
+  if (error) throw new Error(`Could not load settings: ${error.message}`);
+
+  return {
+    heroTitle: data.hero_title,
+    heroText: data.hero_text,
+    announcement: data.announcement ?? "",
+    whatsappNumber: data.whatsapp_number ?? "",
+    instagramUrl: data.instagram_url ?? "",
+    tiktokUrl: data.tiktok_url ?? "",
+  };
+}
