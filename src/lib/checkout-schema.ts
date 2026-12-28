@@ -40,6 +40,7 @@ export const orderSchema = z.object({
     )
     .min(1)
     .max(50),
+  coupon: z.string().max(30).optional(),
   expectedTotal: z.number().min(0),
 });
 

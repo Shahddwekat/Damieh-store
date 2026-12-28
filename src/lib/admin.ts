@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
+import type { CouponKind } from "@/lib/money";
 import type { OrderStatus } from "@/lib/order-status";
 import { createAdminClient } from "@/lib/supabase-server";
 
@@ -66,8 +67,13 @@ export type OrderDetails = OrderListItem & {
   notes: string | null;
   subtotal: number;
   delivery_fee: number;
+  discount: number;
+  coupon_code: string | null;
+  coupon_kind: CouponKind | null;
+  coupon_value: number | null;
   order_items: {
     id: number;
+    variant_id: number | null;
     product_name: string;
     color_name: string | null;
     size: string | null;
@@ -85,10 +91,11 @@ export async function getOrder(id: string) {
     .select(
       `id, order_number, status, customer_name, phone, alternative_phone,
        region_name, city, address, landmark, notes, subtotal, delivery_fee,
-       total, created_at,
-       order_items (id, product_name, color_name, size, unit_price, quantity)`,
+       discount, coupon_code, coupon_kind, coupon_value, total, created_at,
+       order_items (id, variant_id, product_name, color_name, size, unit_price, quantity)`,
     )
     .eq("id", id)
+    .order("id", { referencedTable: "order_items" })
     .maybeSingle()
     .overrideTypes<OrderDetails, { merge: false }>();
 

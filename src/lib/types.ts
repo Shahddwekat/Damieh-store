@@ -1,3 +1,5 @@
+import type { CouponKind } from "@/lib/money";
+
 export type Category = {
   slug: string;
   name: string;
@@ -41,9 +43,15 @@ export type Catalog = {
   loadedAt: number;
 };
 
+export type HeroStyle = "charms" | "photos";
+
 export type StoreSettings = {
   heroTitle: string;
   heroText: string;
+  // What the homepage shows beside the text
+  heroStyle: HeroStyle;
+  // Paths in storage, used by the "photos" look
+  heroImages: string[];
   announcement: string;
   whatsappNumber: string;
   instagramUrl: string;
@@ -59,10 +67,18 @@ export type DeliveryRegion = {
   cities: { name: string; fee?: number }[];
 };
 
+export type Coupon = {
+  code: string;
+  kind: CouponKind;
+  value: number;
+  minSubtotal: number;
+};
+
 export type OrderSummary = {
   orderNumber: number;
   subtotal: number;
   deliveryFee: number;
+  discount: number;
   total: number;
   items: {
     name: string;

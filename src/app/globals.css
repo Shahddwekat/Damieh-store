@@ -38,3 +38,68 @@ body {
     visibility: hidden;
   }
 }
+
+/* Charms on the homepage bag. Sizes follow the board's width (cqw). */
+.charm-board {
+  container-type: inline-size;
+}
+
+.charm {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 8.8cqw;
+  cursor: grab;
+  /* Lets a finger move the charm instead of the page */
+  touch-action: none;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  transition:
+    left 0.25s cubic-bezier(0.3, 1.5, 0.6, 1),
+    top 0.25s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.charm img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0.25cqw 0.4cqw 0.3cqw rgb(74 18 15 / 0.4));
+  animation: charm-drop 0.5s var(--delay) cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.charm-dragged {
+  z-index: 1;
+  cursor: grabbing;
+  transition: none;
+  scale: 1.15;
+}
+
+@media (width < 64rem) {
+  .charm-board {
+    margin-bottom: 9cqw;
+  }
+
+  .charm-home {
+    left: calc(28.5% + var(--row) * 8.6%);
+    top: 109%;
+    width: 8cqw;
+  }
+}
+
+/* The charms wait until the logo animation is over */
+[data-intro="play"] .charm img {
+  animation-play-state: paused;
+}
+
+@keyframes charm-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60%) scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charm,
+  .charm img {
+    animation: none;
+    transition: none;
+  }
+}

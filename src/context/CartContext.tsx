@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { roundMoney } from "@/lib/money";
 import type { Catalog, Product } from "@/lib/types";
 
 export type CartItem = {
@@ -247,13 +248,13 @@ export function CartProvider({
   );
 
   // Calculate subtotal
-  const subtotal = items.reduce((total, item) => {
+  const subtotal = roundMoney(items.reduce((total, item) => {
     const product = products.find(
       (p) => p.slug === item.slug
     );
 
     return total + (product?.price ?? 0) * item.quantity;
-  }, 0);
+  }, 0));
 
   return (
     <CartContext.Provider

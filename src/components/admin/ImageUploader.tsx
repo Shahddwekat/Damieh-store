@@ -10,10 +10,10 @@ type ImageUploaderProps = {
   images: string[];
   onChange: (update: (images: string[]) => string[]) => void;
   onBusyChange: (isBusy: boolean) => void;
+  maxImages?: number;
 };
 
-const maxImages = 8;
-const maxSize = 1600;
+const maxSize = 2000;
 
 // Makes a big phone photo small enough for the web, and always a JPEG
 async function shrinkPhoto(file: File): Promise<Blob> {
@@ -44,6 +44,7 @@ export default function ImageUploader({
   images,
   onChange,
   onBusyChange,
+  maxImages = 8,
 }: ImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");

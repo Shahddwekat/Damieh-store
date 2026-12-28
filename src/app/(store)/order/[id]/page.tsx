@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CircleCheck, MessageCircle } from "lucide-react";
+import { roundMoney } from "@/lib/money";
 import { getOrderSummary, getSettings } from "@/lib/store-data";
 
 type OrderPageProps = {
@@ -53,7 +54,7 @@ async function OrderDetails({ params }: OrderPageProps) {
                     .join("، ")}
                 </p>
               </div>
-              <span className="shrink-0">{item.price * item.quantity} ₪</span>
+              <span className="shrink-0">{roundMoney(item.price * item.quantity)} ₪</span>
             </li>
           ))}
         </ul>
@@ -67,6 +68,14 @@ async function OrderDetails({ params }: OrderPageProps) {
             <dt>التوصيل</dt>
             <dd>{order.deliveryFee} ₪</dd>
           </div>
+          {order.discount > 0 && (
+            <div className="flex justify-between">
+              <dt>الخصم</dt>
+              <dd>
+                <bdi dir="ltr">-{order.discount}</bdi> ₪
+              </dd>
+            </div>
+          )}
           <div className="flex justify-between text-xl font-bold">
             <dt>المجموع عند الاستلام</dt>
             <dd>{order.total} ₪</dd>

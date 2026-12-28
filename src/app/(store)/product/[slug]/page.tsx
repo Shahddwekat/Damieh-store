@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FavoriteButton from "@/components/FavoriteButton";
 import Price from "@/components/Price";
 import ProductGallery from "@/components/ProductGallery";
 import ProductOptions from "@/components/ProductOptions";
@@ -61,7 +62,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
         />
 
         <div>
-          <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>
+            <FavoriteButton slug={product.slug} name={product.name} />
+          </div>
           <p className="mt-3 text-2xl font-bold"><Price product={product} /></p>
           <p className="mt-4 leading-8 text-muted">{product.description}</p>
           {product.material && (

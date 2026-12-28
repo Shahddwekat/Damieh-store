@@ -3,13 +3,22 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import Logo from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
 import type { Category } from "@/lib/types";
 
 const iconButton =
   "flex size-11 items-center justify-center rounded-md transition-colors hover:text-action";
+
+// The client can add categories, so the menu may get too long to fit beside the
+// logo. A long menu moves behind the menu button, like on phones.
+function getMenuLayout(labels: string[]) {
+  const width = labels.join("").length * 7.5 + (labels.length - 1) * 24;
+  if (width <= 420) return { links: "hidden lg:flex", button: "lg:hidden" };
+  if (width <= 530) return { links: "hidden xl:flex", button: "xl:hidden" };
+  return { links: "hidden", button: "" };
+}
 
 type HeaderProps = {
   categories: Category[];
@@ -23,6 +32,8 @@ export default function Header({ categories }: HeaderProps) {
       href: `/shop?category=${category.slug}`,
     })),
   ];
+
+  const layout = getMenuLayout(menuLinks.map((link) => link.label));
 
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -38,15 +49,31 @@ export default function Header({ categories }: HeaderProps) {
     router.push(query ? `/shop?q=${encodeURIComponent(query)}` : "/shop");
   }
 
+  const searchButton = (
+    <button
+      type="button"
+      className={iconButton}
+      aria-label={isSearchOpen ? "إغلاق البحث" : "بحث"}
+      aria-expanded={isSearchOpen}
+      onClick={() => {
+        setIsSearchOpen(!isSearchOpen);
+        setIsMenuOpen(false);
+      }}
+    >
+      {isSearchOpen ? <X /> : <Search />}
+    </button>
+  );
+
   return (
     <header className="sticky top-0 z-10 border-b border-ink/10 bg-cream">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3">
 
-        {/* Right side: menu */}
-        <div>
+        {/* Right side: menu. Search sits beside the menu button, so both
+            sides of the logo have the same number of buttons on phones. */}
+        <div className="flex gap-1">
           <button
             type="button"
-            className={`${iconButton} lg:hidden`}
+            className={`${iconButton} ${layout.button}`}
             aria-label={isMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={isMenuOpen}
             onClick={() => {
@@ -56,10 +83,11 @@ export default function Header({ categories }: HeaderProps) {
           >
             {isMenuOpen ? <X /> : <Menu />}
           </button>
+          <div className={layout.button}>{searchButton}</div>
 
           <nav
             aria-label="القائمة الرئيسية"
-            className="hidden gap-6 lg:flex"
+            className={`gap-6 ${layout.links}`}
           >
             {menuLinks.map((link) => (
               <Link
@@ -82,22 +110,20 @@ export default function Header({ categories }: HeaderProps) {
           <Logo className="w-20 text-brand" />
         </Link>
 
-        {/* Left side: search and cart */}
+        {/* Left side: search, favorites and cart */}
         <div className="flex justify-end gap-1">
 
-          {/* Search */}
-          <button
-            type="button"
+          <div className={layout.links}>{searchButton}</div>
+
+          {/* Favorites */}
+          <Link
+            href="/favorites"
             className={iconButton}
-            aria-label={isSearchOpen ? "إغلاق البحث" : "بحث"}
-            aria-expanded={isSearchOpen}
-            onClick={() => {
-              setIsSearchOpen(!isSearchOpen);
-              setIsMenuOpen(false);
-            }}
+            aria-label="المفضلة"
+            onClick={() => setIsMenuOpen(false)}
           >
-            {isSearchOpen ? <X /> : <Search />}
-          </button>
+            <Heart />
+          </Link>
 
           {/* Shopping cart */}
           <Link
@@ -152,7 +178,7 @@ export default function Header({ categories }: HeaderProps) {
       {isMenuOpen && (
         <nav
           aria-label="قائمة الموبايل"
-          className="border-t border-ink/10 px-4 py-2 lg:hidden"
+          className={`border-t border-ink/10 px-4 py-2 ${layout.button}`}
         >
           {menuLinks.map((link) => (
             <Link

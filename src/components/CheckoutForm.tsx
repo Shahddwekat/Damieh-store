@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { placeOrder } from "@/app/(store)/checkout/actions";
+import CouponField from "@/components/CouponField";
 import FormField, { inputStyle } from "@/components/FormField";
 import { useCart } from "@/context/CartContext";
 import { checkoutSchema, type CheckoutInput } from "@/lib/checkout-schema";
-import type { DeliveryRegion } from "@/lib/types";
+import { getDiscount, roundMoney } from "@/lib/money";
+import type { Coupon, DeliveryRegion } from "@/lib/types";
 
 type CheckoutFormProps = {
   regions: DeliveryRegion[];
+  hasCoupons: boolean;
 };
 
 const emptyForm: CheckoutInput = {
@@ -26,10 +29,14 @@ const emptyForm: CheckoutInput = {
   notes: "",
 };
 
-export default function CheckoutForm({ regions }: CheckoutFormProps) {
+export default function CheckoutForm({
+  regions,
+  hasCoupons,
+}: CheckoutFormProps) {
   const router = useRouter();
   const { products, items, subtotal, isReady, clearCart } = useCart();
   const [serverError, setServerError] = useState("");
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [isPlaced, setIsPlaced] = useState(false);
 
   // One number per order, so sending it twice never makes two orders
@@ -55,7 +62,12 @@ export default function CheckoutForm({ regions }: CheckoutFormProps) {
   const region = regions.find((item) => String(item.id) === regionId);
   const city = region?.cities.find((item) => item.name === cityName);
   const deliveryFee = city?.fee ?? region?.fee;
-  const total = subtotal + (deliveryFee ?? 0);
+  // The cart can get smaller after the code was added
+  const usedCoupon = coupon && subtotal >= coupon.minSubtotal ? coupon : null;
+  const discount = usedCoupon
+    ? getDiscount(usedCoupon.kind, usedCoupon.value, subtotal)
+    : 0;
+  const total = roundMoney(subtotal + (deliveryFee ?? 0) - discount);
 
   async function sendOrder(customer: CheckoutInput) {
     setServerError("");
@@ -66,17 +78,20 @@ export default function CheckoutForm({ regions }: CheckoutFormProps) {
         requestId: requestId.current,
         customer,
         items,
+        coupon: usedCoupon?.code,
         expectedTotal: total,
       });
 
       if ("error" in result) {
         setServerError(result.error);
+        if (result.isCouponProblem) setCoupon(null);
         return;
       }
 
       requestId.current = "";
       setIsPlaced(true);
       clearCart();
+      setCoupon(null);
       reset(emptyForm);
       router.push(`/order/${result.orderId}`);
     } catch {
@@ -254,11 +269,19 @@ export default function CheckoutForm({ regions }: CheckoutFormProps) {
                         .join("، ")}
                     </p>
                   </div>
-                  <span className="shrink-0">{product.price * item.quantity} ₪</span>
+                  <span className="shrink-0">{roundMoney(product.price * item.quantity)} ₪</span>
                 </li>
               );
             })}
           </ul>
+
+          {hasCoupons && (
+            <CouponField
+              coupon={coupon}
+              subtotal={subtotal}
+              onChange={setCoupon}
+            />
+          )}
 
           <dl className="mt-6 space-y-3 border-t border-ink/15 pt-6">
             <div className="flex justify-between">
@@ -271,6 +294,16 @@ export default function CheckoutForm({ regions }: CheckoutFormProps) {
                 {deliveryFee === undefined ? "اختاري المنطقة" : `${deliveryFee} ₪`}
               </dd>
             </div>
+            {usedCoupon && (
+              <div className="flex justify-between gap-3">
+                <dt>
+                  الخصم (<bdi dir="ltr">{usedCoupon.code}</bdi>)
+                </dt>
+                <dd>
+                  <bdi dir="ltr">-{discount}</bdi> ₪
+                </dd>
+              </div>
+            )}
             {region?.estimatedTime && (
               <div className="flex justify-between gap-3">
                 <dt>مدة التوصيل</dt>

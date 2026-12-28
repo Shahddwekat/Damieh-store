@@ -4,6 +4,7 @@ import type {
   Catalog,
   Category,
   DeliveryRegion,
+  HeroStyle,
   OrderSummary,
   Product,
   StoreSettings,
@@ -130,7 +131,7 @@ export async function getSettings(): Promise<StoreSettings> {
   const { data, error } = await supabase
     .from("store_settings")
     .select(
-      "hero_title, hero_text, announcement, whatsapp_number, instagram_url, tiktok_url",
+      "hero_title, hero_text, hero_style, hero_images, announcement, whatsapp_number, instagram_url, tiktok_url",
     )
     .single();
 
@@ -139,6 +140,8 @@ export async function getSettings(): Promise<StoreSettings> {
   return {
     heroTitle: data.hero_title,
     heroText: data.hero_text,
+    heroStyle: data.hero_style as HeroStyle,
+    heroImages: data.hero_images,
     announcement: data.announcement ?? "",
     whatsappNumber: data.whatsapp_number ?? "",
     instagramUrl: data.instagram_url ?? "",
@@ -178,6 +181,17 @@ export async function getDeliveryRegions(): Promise<DeliveryRegion[]> {
       .filter((city) => city.is_enabled)
       .map((city) => ({ name: city.name, fee: city.fee ?? undefined })),
   }));
+}
+
+// The checkout shows the code box only when some coupon works
+export async function getHasCoupons(): Promise<boolean> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase.rpc("has_coupons");
+  if (error) throw new Error(`Could not check coupons: ${error.message}`);
+  return Boolean(data);
 }
 
 // Never cached: each order belongs to one customer

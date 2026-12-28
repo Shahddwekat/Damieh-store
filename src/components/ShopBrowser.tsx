@@ -221,7 +221,7 @@ export default function ShopBrowser({ products, categories }: ShopBrowserProps) 
       )}
 
       {visibleProducts.length > 0 ? (
-        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
           {visibleProducts.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}

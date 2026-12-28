@@ -1,117 +1,111 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import StatusBadge from "@/components/admin/StatusBadge";
 import AdminLoading from "@/app/admin/(panel)/loading";
-import { formatDate, getOrders } from "@/lib/admin";
-import { isOrderStatus, orderStatuses } from "@/lib/order-status";
+import { getDashboard } from "@/lib/admin-store";
 
-type OrdersPageProps = {
-  searchParams: Promise<{ status?: string; page?: string }>;
-};
+const card = "rounded-lg border border-ink/10 bg-surface p-5 md:p-6";
 
-function getOrdersUrl(status: string | undefined, page: number) {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (page > 1) params.set("page", String(page));
-  const text = params.toString();
-  return text ? `/admin?${text}` : "/admin";
-}
+async function Dashboard() {
+  const data = await getDashboard();
 
-async function OrdersList({ searchParams }: OrdersPageProps) {
-  const params = await searchParams;
-  const status = isOrderStatus(params.status) ? params.status : undefined;
-  const page = Math.max(1, Math.trunc(Number(params.page)) || 1);
-  const { orders, hasNextPage } = await getOrders(status, page);
+  const orderCards = [
+    { label: "طلبات جديدة", value: data.newOrders, status: "new" },
+    { label: "مؤكدة وبدها توصيل", value: data.toShip, status: "confirmed" },
+  ];
+  const salesCards = [
+    { label: "مبيعات آخر 7 أيام", value: data.weekSales, orders: data.weekOrders },
+    { label: "مبيعات آخر 30 يوم", value: data.monthSales, orders: data.monthOrders },
+  ];
 
   return (
     <>
-      <nav aria-label="حالة الطلبات" className="-mx-4 mt-6 overflow-x-auto px-4">
-        <div className="flex w-max gap-6">
-          {[["", "الكل"], ...Object.entries(orderStatuses)].map(
-            ([value, label]) => {
-              const isActive = value === (status ?? "");
-              return (
-                <Link
-                  key={value}
-                  href={getOrdersUrl(value, 1)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex min-h-11 items-center border-b-2 ${
-                    isActive
-                      ? "border-brand font-bold"
-                      : "border-transparent text-muted hover:text-ink"
-                  }`}
-                >
-                  {label}
-                </Link>
-              );
-            },
-          )}
-        </div>
-      </nav>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {orderCards.map(({ label, value, status }) => (
+          <Link
+            key={status}
+            href={`/admin/orders?status=${status}`}
+            className={`${card} transition-colors hover:border-brand`}
+          >
+            <p className="text-muted">{label}</p>
+            <p className="mt-2 text-4xl font-bold">{value}</p>
+            <p className="mt-2 text-sm underline underline-offset-4">شوفيها</p>
+          </Link>
+        ))}
+        {salesCards.map(({ label, value, orders }) => (
+          <div key={label} className={card}>
+            <p className="text-muted">{label}</p>
+            <p className="mt-2 text-4xl font-bold">
+              {value.toLocaleString("en-US")} ₪
+            </p>
+            <p className="mt-2 text-sm text-muted">عدد الطلبات: {orders}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        المبيعات بدون سعر التوصيل وبدون الطلبات الملغية.
+      </p>
 
-      {orders.length === 0 ? (
-        <p className="py-24 text-center text-muted">ما في طلبات هون لسا.</p>
-      ) : (
-        <ul className="mt-6 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-surface">
-          {orders.map((order) => (
-            <li key={order.id}>
-              <Link
-                href={`/admin/orders/${order.id}`}
-                className="flex items-center justify-between gap-4 px-4 py-4 transition-colors hover:bg-cream/40 md:px-6"
-              >
-                <div className="min-w-0">
-                  <p className="font-bold">
-                    {order.order_number} · {order.customer_name}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    {order.city}، {order.region_name}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    {formatDate(order.created_at)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-2 md:flex-row-reverse md:items-center md:gap-6">
-                  <StatusBadge status={order.status} />
-                  <span className="font-bold">{order.total} ₪</span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {(page > 1 || hasNextPage) && (
-        <nav aria-label="صفحات الطلبات" className="mt-6 flex justify-between">
-          {page > 1 ? (
-            <Link
-              href={getOrdersUrl(status, page - 1)}
-              className="flex min-h-11 items-center underline underline-offset-4"
-            >
-              الأحدث
-            </Link>
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <section className={card}>
+          <h2 className="text-xl font-bold">قرّبت تخلص</h2>
+          {data.lowStock.length === 0 ? (
+            <p className="mt-4 text-muted">كل القطع كميتها منيحة.</p>
           ) : (
-            <span />
+            <ul className="mt-2 divide-y divide-ink/10">
+              {data.lowStock.map((item) => (
+                <li key={JSON.stringify([item.productId, item.color, item.size])}>
+                  <Link
+                    href={`/admin/products/${item.productId}`}
+                    className="flex min-h-12 items-center justify-between gap-4 py-2 hover:text-action"
+                  >
+                    <span>
+                      {[item.name, item.color, item.size]
+                        .filter(Boolean)
+                        .join("، ")}
+                    </span>
+                    <span
+                      className={`shrink-0 text-sm font-medium ${item.stock === 0 ? "text-error" : ""}`}
+                    >
+                      {item.stock === 0 ? "نفدت" : `باقي ${item.stock}`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
-          {hasNextPage && (
-            <Link
-              href={getOrdersUrl(status, page + 1)}
-              className="flex min-h-11 items-center underline underline-offset-4"
-            >
-              الأقدم
-            </Link>
+        </section>
+
+        <section className={card}>
+          <h2 className="text-xl font-bold">الأكثر مبيعاً بآخر 30 يوم</h2>
+          {data.topProducts.length === 0 ? (
+            <p className="mt-4 text-muted">لسا ما في مبيعات.</p>
+          ) : (
+            <ol className="mt-2 divide-y divide-ink/10">
+              {data.topProducts.map((product) => (
+                <li
+                  key={product.name}
+                  className="flex min-h-12 items-center justify-between gap-4 py-2"
+                >
+                  <span>{product.name}</span>
+                  <span className="shrink-0 text-sm text-muted">
+                    عدد القطع: {product.quantity}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
-        </nav>
-      )}
+        </section>
+      </div>
     </>
   );
 }
 
-export default function OrdersPage({ searchParams }: OrdersPageProps) {
+export default function DashboardPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold">الطلبات</h1>
+      <h1 className="text-3xl font-bold">أهلاً فيكِ</h1>
       <Suspense fallback={<AdminLoading />}>
-        <OrdersList searchParams={searchParams} />
+        <Dashboard />
       </Suspense>
     </>
   );

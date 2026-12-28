@@ -19,7 +19,7 @@ export default function ProductImage({
   logoClassName,
   priority,
 }: ProductImageProps) {
-  if (!path) return <Logo className={`text-ink/20 ${logoClassName}`} />;
+  if (!path) return <Logo className={`text-brand/30 ${logoClassName}`} />;
 
   return (
     <Image

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Pencil, Phone, Printer } from "lucide-react";
 import AdminLoading from "@/app/admin/(panel)/loading";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { formatDate, getOrder } from "@/lib/admin";
+import { roundMoney } from "@/lib/money";
+import { canEditOrder } from "@/lib/order-status";
 
 type AdminOrderPageProps = {
   params: Promise<{ id: string }>;
@@ -18,6 +20,9 @@ function getWhatsAppLink(phone: string, message: string) {
     ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
     : undefined;
 }
+
+const sideLink =
+  "flex min-h-11 items-center gap-3 font-medium hover:text-action";
 
 async function OrderDetails({ params }: AdminOrderPageProps) {
   const { id } = await params;
@@ -60,7 +65,7 @@ async function OrderDetails({ params }: AdminOrderPageProps) {
                     </p>
                   </div>
                   <span className="shrink-0">
-                    {item.unit_price * item.quantity} ₪
+                    {roundMoney(item.unit_price * item.quantity)} ₪
                   </span>
                 </li>
               ))}
@@ -74,6 +79,16 @@ async function OrderDetails({ params }: AdminOrderPageProps) {
                 <dt>التوصيل</dt>
                 <dd>{order.delivery_fee} ₪</dd>
               </div>
+              {order.discount > 0 && (
+                <div className="flex justify-between">
+                  <dt>
+                    خصم الكوبون <bdi dir="ltr">{order.coupon_code}</bdi>
+                  </dt>
+                  <dd>
+                    <bdi dir="ltr">-{order.discount}</bdi> ₪
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between text-xl font-bold">
                 <dt>المطلوب عند الاستلام</dt>
                 <dd>{order.total} ₪</dd>
@@ -118,6 +133,19 @@ async function OrderDetails({ params }: AdminOrderPageProps) {
         <aside className="rounded-lg border border-ink/10 bg-surface p-6">
           <h2 className="text-xl font-bold">حالة الطلب</h2>
           <OrderStatusForm orderId={order.id} status={order.status} />
+
+          <div className="mt-4 border-t border-ink/10 pt-3">
+            {canEditOrder(order.status) && (
+              <Link href={`/admin/orders/${order.id}/edit`} className={sideLink}>
+                <Pencil size={18} />
+                عدّلي الطلب
+              </Link>
+            )}
+            <Link href={`/admin/orders/${order.id}/label`} className={sideLink}>
+              <Printer size={18} />
+              ملصق التوصيل
+            </Link>
+          </div>
         </aside>
       </div>
     </>
@@ -128,7 +156,7 @@ export default function AdminOrderPage({ params }: AdminOrderPageProps) {
   return (
     <>
       <Link
-        href="/admin"
+        href="/admin/orders"
         className="inline-flex min-h-11 items-center text-muted underline-offset-4 hover:underline"
       >
         كل الطلبات

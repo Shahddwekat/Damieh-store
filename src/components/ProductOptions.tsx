@@ -4,6 +4,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { Check, MessageCircle, Minus, Plus } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
+import { popButton } from "@/lib/pop";
 
 type Props = {
   product: Product;
@@ -12,21 +13,6 @@ type Props = {
 
 export default function ProductOptions(props: Props) {
   return <Options key={props.product.slug} {...props} />;
-}
-
-// A quick "pop", skipped for people who turned off animations on their device
-function popButton(button: HTMLElement) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  button.animate(
-    [
-      { transform: "scale(1)" },
-      { transform: "scale(0.96)", offset: 0.25 },
-      { transform: "scale(1.05)", offset: 0.6 },
-      { transform: "scale(1)" },
-    ],
-    { duration: 350, easing: "ease-out" },
-  );
 }
 
 function Options({ product, whatsappNumber }: Props) {

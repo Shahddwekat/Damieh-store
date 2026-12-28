@@ -10,8 +10,13 @@ export const metadata: Metadata = {
 };
 
 const sections = [
-  { name: "الطلبات", href: "/admin" },
+  { name: "الرئيسية", href: "/admin" },
+  { name: "الطلبات", href: "/admin/orders" },
   { name: "المنتجات", href: "/admin/products" },
+  { name: "الأقسام", href: "/admin/categories" },
+  { name: "التوصيل", href: "/admin/delivery" },
+  { name: "الكوبونات", href: "/admin/coupons" },
+  { name: "الإعدادات", href: "/admin/settings" },
 ];
 
 export default function AdminLayout({
@@ -19,13 +24,18 @@ export default function AdminLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <>
-      <header className="border-b border-ink/10 bg-surface">
+      <header className="print:hidden border-b border-ink/10 bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 py-2">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" aria-label="لوحة التحكم">
-              <Logo className="w-16 text-brand" />
-            </Link>
-            <nav aria-label="أقسام لوحة التحكم" className="flex gap-5">
+          <Link href="/admin" aria-label="لوحة التحكم">
+            <Logo className="w-16 text-brand" />
+          </Link>
+
+          {/* On phones, the sections get their own row under the logo */}
+          <nav
+            aria-label="أقسام لوحة التحكم"
+            className="order-last -mx-4 w-screen overflow-x-auto px-4 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:ps-4"
+          >
+            <div className="flex w-max gap-5">
               {sections.map((section) => (
                 <Link
                   key={section.href}
@@ -35,8 +45,8 @@ export default function AdminLayout({
                   {section.name}
                 </Link>
               ))}
-            </nav>
-          </div>
+            </div>
+          </nav>
 
           <div className="flex items-center gap-5 text-sm">
             <a
@@ -60,7 +70,7 @@ export default function AdminLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:p-0">
         {children}
       </main>
     </>

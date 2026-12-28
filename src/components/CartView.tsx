@@ -11,6 +11,7 @@ import {
 
 import ProductImage from "@/components/ProductImage";
 import { useCart } from "@/context/CartContext";
+import { roundMoney } from "@/lib/money";
 
 export default function CartView() {
   const {
@@ -216,7 +217,7 @@ export default function CartView() {
                       </div>
 
                       <p className="text-lg font-bold">
-                        {product.price * item.quantity} ₪
+                        {roundMoney(product.price * item.quantity)} ₪
                       </p>
 
                     </div>
