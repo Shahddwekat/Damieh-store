@@ -17,7 +17,7 @@ export default function ProductGallery({ images, name }: ProductGalleryProps) {
   const path = images[index] ?? images[0];
 
   const frame =
-    "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-surface";
+    "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-surface/60";
 
   if (!path) {
     return (

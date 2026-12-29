@@ -10,6 +10,8 @@ export type ProductColor = {
   hex: string;
 };
 
+export type OptionType = "size" | "model";
+
 export type ProductVariant = {
   id: number;
   color?: string;
@@ -31,6 +33,8 @@ export type Product = {
   material?: string;
   colors?: ProductColor[];
   sizes?: string[];
+  // What the "sizes" are: real sizes, or phone models
+  optionType: OptionType;
   // For made-to-order products, stock is the most a customer can order at once
   stock: number;
   madeToOrder: boolean;

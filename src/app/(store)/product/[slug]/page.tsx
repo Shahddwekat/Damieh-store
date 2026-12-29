@@ -54,7 +54,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <span>{product.name}</span>
       </nav>
 
-      <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
+      <div className="mt-6 grid gap-8 items-start md:grid-cols-2 md:gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <ProductGallery
           key={product.slug}
           images={product.images}
@@ -66,8 +66,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <h1 className="text-3xl font-bold md:text-4xl">{product.name}</h1>
             <FavoriteButton slug={product.slug} name={product.name} />
           </div>
-          <p className="mt-3 text-2xl font-bold"><Price product={product} /></p>
-          <p className="mt-4 leading-8 text-muted">{product.description}</p>
+          <p className="mt-2 text-2xl font-bold">
+            <Price product={product} />
+          </p>
+          {product.description && (
+            <p className="mt-4 whitespace-pre-line leading-8 text-muted">
+              {product.description}
+            </p>
+          )}
           {product.material && (
             <p className="mt-2 text-muted">المادة: {product.material}</p>
           )}

@@ -14,6 +14,9 @@ const outline =
 
 // What the customer must choose before the product can go in the cart
 function getChoiceLabel(product: Product) {
+  if (product.sizes && product.optionType === "model") {
+    return "اختاري نوع الموبايل";
+  }
   if (product.colors && product.sizes) return "اختاري اللون والمقاس";
   return product.colors ? "اختاري اللون" : "اختاري المقاس";
 }

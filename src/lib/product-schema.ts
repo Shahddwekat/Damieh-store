@@ -11,6 +11,7 @@ export const productSchema = z
     salePrice: z.number(money).positive(money).nullable(),
     madeToOrder: z.boolean(),
     isVisible: z.boolean(),
+    optionType: z.enum(["size", "model"]),
     categoryIds: z.array(z.number()).min(1, "اختاري قسم واحد على الأقل"),
     images: z.array(z.string()).max(8, "8 صور كحد أقصى"),
     variants: z
@@ -24,7 +25,8 @@ export const productSchema = z
           originalStock: z.int(),
         }),
       )
-      .min(1, "ضيفي خيار واحد على الأقل"),
+      .min(1, "ضيفي لون أو مقاس واحد على الأقل")
+      .max(300, "الخيارات كثيرة"),
   })
   .superRefine((product, context) => {
     const fail = (path: string, message: string) =>
@@ -37,23 +39,13 @@ export const productSchema = z
       fail("images", "ضيفي صورة، أو احفظي المنتج مخفي لحد ما تجهز");
     }
 
-    // The product page asks for a color and a size, so every row needs both
-    // or neither
-    const { variants } = product;
-    const colors = variants.filter((item) => item.color).length;
-    const sizes = variants.filter((item) => item.size).length;
-
-    if (colors > 0 && colors < variants.length) {
-      fail("variants", "اكتبي اللون بكل الأسطر، أو اتركيه فاضي بكلهم");
-    } else if (sizes > 0 && sizes < variants.length) {
-      fail("variants", "اكتبي المقاس بكل الأسطر، أو اتركيه فاضي بكلهم");
-    } else if (variants.length > 1 && colors === 0 && sizes === 0) {
-      fail("variants", "اكتبي اللون أو المقاس لكل سطر");
-    } else {
-      const options = variants.map((item) => `${item.color}|${item.size}`);
-      if (new Set(options).size < options.length) {
-        fail("variants", "في سطرين إلهم نفس اللون والمقاس");
-      }
+    // The form fills every color with every size, so only a repeated name
+    // can make two options the same
+    const options = product.variants.map((item) =>
+      JSON.stringify([item.color, item.size]),
+    );
+    if (new Set(options).size < options.length) {
+      fail("variants", "في لونين أو خيارين إلهم نفس الاسم");
     }
   });
 

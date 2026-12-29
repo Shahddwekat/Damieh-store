@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import Image from "next/image";
+import ShopNowButton from "@/components/ShopNowButton";
 import { popButton } from "@/lib/pop";
 
 type HeroCharmsProps = {
@@ -144,8 +145,9 @@ export default function HeroCharms({ title, text }: HeroCharmsProps) {
   }
 
   return (
-    <section className="relative mx-auto max-w-[75rem] overflow-x-clip pb-6 pt-8 text-center md:pt-6 md:text-start lg:pb-10">
-      <div className="px-4 lg:absolute lg:end-auto lg:start-6 lg:top-32 xl:start-10 lg:w-72 lg:px-0 xl:w-80">
+    <section className="relative isolate mx-auto max-w-[75rem] overflow-x-clip pb-6 pt-8 text-center md:pt-6 md:text-start lg:pb-10">
+      {/* z-1: above the board, which covers the whole width on big screens */}
+      <div className="relative z-1 px-4 lg:absolute lg:end-auto lg:start-6 lg:top-32 xl:start-10 lg:w-72 lg:px-0 xl:w-80">
         <h1 className="text-balance text-4xl font-bold leading-snug md:text-center md:text-5xl md:leading-snug lg:text-start xl:text-6xl xl:leading-snug">
           {title}
         </h1>
@@ -153,12 +155,7 @@ export default function HeroCharms({ title, text }: HeroCharmsProps) {
           {text}
         </p>
         <div className="mt-5 md:text-center lg:text-start">
-          <a
-            href="#new"
-            className="inline-block rounded-md bg-action px-8 py-3 font-medium text-white transition-colors hover:bg-action-dark"
-          >
-            تسوّقي الآن
-          </a>
+          <ShopNowButton />
         </div>
       </div>
 

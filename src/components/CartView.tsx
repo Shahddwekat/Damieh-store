@@ -166,7 +166,10 @@ export default function CartView() {
                     {/* Selected size */}
                     {item.size && (
                       <p className="mt-1 text-sm text-muted">
-                        المقاس: {item.size}
+                        {product.optionType === "model"
+                          ? "نوع الموبايل"
+                          : "المقاس"}
+                        : <bdi>{item.size}</bdi>
                       </p>
                     )}
 

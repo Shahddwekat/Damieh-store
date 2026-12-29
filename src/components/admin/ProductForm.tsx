@@ -2,9 +2,15 @@
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
 import { saveProduct } from "@/app/admin/(panel)/products/actions";
 import ImageUploader from "@/components/admin/ImageUploader";
+import ProductOptionsEditor, {
+  cellKey,
+  emptyCell,
+  type ColorRow,
+  type Options,
+  type SizeRow,
+} from "@/components/admin/ProductOptionsEditor";
 import FormField, { inputStyle } from "@/components/FormField";
 import type { AdminCategory, AdminProduct } from "@/lib/admin-products";
 import {
@@ -19,32 +25,44 @@ type ProductFormProps = {
   categories: AdminCategory[];
 };
 
-// While typing, numbers are kept as text, so a field can be empty
-type OptionRow = {
-  key: string;
-  id: number | null;
-  color: string;
-  hex: string;
-  size: string;
-  stock: string;
-  originalStock: number;
-};
+// Turns the saved options into the colors, sizes and table of the form
+function readOptions(product?: AdminProduct): Options {
+  const colors = new Map<string, ColorRow>();
+  const sizes = new Map<string, SizeRow>();
+  const stock: Options["stock"] = {};
 
-function newRow(color = "", hex = "#6b3e2e"): OptionRow {
+  for (const variant of product?.product_variants ?? []) {
+    const { color_name: color, size } = variant;
+    if (color && !colors.has(color)) {
+      colors.set(color, {
+        key: `color-${variant.id}`,
+        name: color,
+        hex: variant.color_hex ?? "#6b3e2e",
+      });
+    }
+    if (size && !sizes.has(size)) {
+      sizes.set(size, { key: `size-${variant.id}`, name: size });
+    }
+    const key = cellKey(
+      colors.get(color ?? "")?.key,
+      sizes.get(size ?? "")?.key,
+    );
+    stock[key] = {
+      id: variant.id,
+      stock: String(variant.stock),
+      originalStock: variant.stock,
+    };
+  }
+
   return {
-    key: crypto.randomUUID(),
-    id: null,
-    color,
-    hex,
-    size: "",
-    stock: "",
-    originalStock: 0,
+    type: product?.option_type ?? "size",
+    colors: [...colors.values()],
+    sizes: [...sizes.values()],
+    stock,
   };
 }
 
 const card = "rounded-lg border border-ink/10 bg-surface p-5 md:p-6";
-const smallInput =
-  "min-h-11 w-full min-w-0 rounded-md border border-ink/20 bg-surface px-3";
 
 // Next.js keeps a page in memory after leaving it. The new key gives an empty
 // form next time, instead of old changes that were never saved.
@@ -70,43 +88,52 @@ function Form({ product, categories }: ProductFormProps) {
   const [images, setImages] = useState(
     product?.product_images.map((image) => image.path) ?? [],
   );
-  const [rows, setRows] = useState<OptionRow[]>(
-    () =>
-      product?.product_variants.map((variant) => ({
-        key: String(variant.id),
-        id: variant.id,
-        color: variant.color_name ?? "",
-        hex: variant.color_hex ?? "#6b3e2e",
-        size: variant.size ?? "",
-        stock: String(variant.stock),
-        originalStock: variant.stock,
-      })) ?? [newRow()],
-  );
+  const [options, setOptions] = useState(() => readOptions(product));
   const [hasOptions, setHasOptions] = useState(
-    rows.some((row) => row.color || row.size),
+    options.colors.length > 0 || options.sizes.length > 0,
   );
+  // The stock of a product without options sits in the cell without a name
+  const simpleCell = options.stock[cellKey()] ?? emptyCell;
 
   const [errors, setErrors] = useState<ProductErrors>({});
   const [message, setMessage] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, startSaving] = useTransition();
 
-  function updateRow(key: string, changes: Partial<OptionRow>) {
-    setRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, ...changes } : row)),
+  function getVariants(): ProductInput["variants"] {
+    if (!hasOptions) {
+      return [
+        {
+          ...simpleCell,
+          color: null,
+          hex: null,
+          size: null,
+          stock: simpleCell.stock === "" ? NaN : Number(simpleCell.stock),
+        },
+      ];
+    }
+
+    // Lines without a name are skipped
+    const colors = options.colors.filter((item) => item.name.trim());
+    const sizes = options.sizes.filter((item) => item.name.trim());
+    if (colors.length === 0 && sizes.length === 0) return [];
+
+    return (colors.length > 0 ? colors : [undefined]).flatMap((color) =>
+      (sizes.length > 0 ? sizes : [undefined]).map((size) => {
+        const cell = options.stock[cellKey(color?.key, size?.key)] ?? emptyCell;
+        return {
+          id: cell.id,
+          color: color?.name.trim() ?? null,
+          hex: color?.hex ?? null,
+          size: size?.name.trim() ?? null,
+          stock: Number(cell.stock),
+          originalStock: cell.originalStock,
+        };
+      }),
     );
   }
 
   function getInput(): ProductInput {
-    // Without options, the first row only carries the stock
-    const usedRows = hasOptions ? rows : rows.slice(0, 1);
-    // The same color name always gets the same color
-    const hexByName = new Map<string, string>();
-    for (const row of usedRows) {
-      const color = row.color.trim();
-      if (!hexByName.has(color)) hexByName.set(color, row.hex);
-    }
-
     return {
       name,
       description,
@@ -115,19 +142,10 @@ function Form({ product, categories }: ProductFormProps) {
       salePrice: salePrice === "" ? null : Number(salePrice),
       madeToOrder,
       isVisible,
+      optionType: options.type,
       categoryIds,
       images,
-      variants: usedRows.map((row) => {
-        const color = hasOptions ? row.color.trim() : "";
-        return {
-          id: row.id,
-          color: color || null,
-          hex: color ? (hexByName.get(color) ?? null) : null,
-          size: (hasOptions && row.size.trim()) || null,
-          stock: row.stock === "" ? NaN : Number(row.stock),
-          originalStock: row.originalStock,
-        };
-      }),
+      variants: getVariants(),
     };
   }
 
@@ -256,7 +274,7 @@ function Form({ product, categories }: ProductFormProps) {
               onChange={(event) => setHasOptions(event.target.checked)}
               className="size-5 accent-action"
             />
-            المنتج إله ألوان أو مقاسات
+            المنتج إله ألوان أو مقاسات أو أنواع موبايل
           </label>
           {madeToOrder && (
             <p className="mt-1 text-sm text-muted">
@@ -265,96 +283,7 @@ function Form({ product, categories }: ProductFormProps) {
           )}
 
           {hasOptions ? (
-            <>
-              <ul className="mt-3 space-y-3">
-                {rows.map((row, index) => (
-                  <li
-                    key={row.key}
-                    className="grid grid-cols-[1fr_1fr_44px] items-end gap-2 rounded-md border border-ink/10 p-3 sm:grid-cols-[2fr_44px_1fr_1fr_44px]"
-                  >
-                    <label className="col-span-2 text-sm sm:col-span-1">
-                      اللون
-                      <input
-                        value={row.color}
-                        placeholder="مثلاً: ذهبي"
-                        onChange={(event) =>
-                          updateRow(row.key, { color: event.target.value })
-                        }
-                        className={smallInput}
-                      />
-                    </label>
-                    <input
-                      type="color"
-                      aria-label={`درجة اللون، سطر ${index + 1}`}
-                      value={row.hex}
-                      onChange={(event) => {
-                        const hex = event.target.value;
-                        const color = row.color.trim();
-                        // Rows with the same color name change together
-                        setRows((current) =>
-                          current.map((item) =>
-                            item.key === row.key ||
-                            (color && item.color.trim() === color)
-                              ? { ...item, hex }
-                              : item,
-                          ),
-                        );
-                      }}
-                      className="h-11 w-11 cursor-pointer rounded-md border border-ink/20 bg-surface p-1"
-                    />
-                    <label className="text-sm">
-                      المقاس
-                      <input
-                        value={row.size}
-                        onChange={(event) =>
-                          updateRow(row.key, { size: event.target.value })
-                        }
-                        className={smallInput}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      aria-label={`حذف سطر ${index + 1}`}
-                      disabled={rows.length === 1}
-                      onClick={() =>
-                        setRows((current) =>
-                          current.filter((item) => item.key !== row.key),
-                        )
-                      }
-                      className="flex size-11 items-center justify-center order-last text-muted hover:text-action disabled:opacity-30"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                    <label className="text-sm">
-                      الكمية
-                      <input
-                        type="number"
-                        min={0}
-                        inputMode="numeric"
-                        value={row.stock}
-                        onChange={(event) =>
-                          updateRow(row.key, { stock: event.target.value })
-                        }
-                        className={smallInput}
-                      />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() =>
-                  setRows((current) => {
-                    const last = current[current.length - 1];
-                    return [...current, newRow(last?.color, last?.hex)];
-                  })
-                }
-                className="mt-3 flex min-h-11 items-center gap-2 font-medium text-action hover:text-action-dark"
-              >
-                <Plus size={18} />
-                ضيفي خيار
-              </button>
-            </>
+            <ProductOptionsEditor options={options} onChange={setOptions} />
           ) : (
             <label className="mt-3 block max-w-40">
               الكمية الموجودة
@@ -362,9 +291,15 @@ function Form({ product, categories }: ProductFormProps) {
                 type="number"
                 min={0}
                 inputMode="numeric"
-                value={rows[0]?.stock ?? ""}
+                value={simpleCell.stock}
                 onChange={(event) =>
-                  updateRow(rows[0].key, { stock: event.target.value })
+                  setOptions((current) => ({
+                    ...current,
+                    stock: {
+                      ...current.stock,
+                      [cellKey()]: { ...simpleCell, stock: event.target.value },
+                    },
+                  }))
                 }
                 className={inputStyle}
               />

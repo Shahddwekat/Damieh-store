@@ -36,7 +36,9 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={arabicFont.variable}
+      className={`${arabicFont.variable} motion-safe:scroll-smooth`}
+      // Next.js needs this to open new pages at the top without sliding
+      data-scroll-behavior="smooth"
       // The script below adds data-intro before React starts
       suppressHydrationWarning
     >

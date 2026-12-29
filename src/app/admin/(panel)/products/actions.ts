@@ -31,7 +31,7 @@ export async function saveProduct(
     ? await supabase.from("product_images").select("path").eq("product_id", id)
     : { data: [] };
 
-  const { error } = await supabase.rpc("save_product", {
+  const { error } = await supabase.rpc("save_product_with_type", {
     p_id: id,
     p_product: product.data,
   });

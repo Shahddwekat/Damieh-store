@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import type { OptionType } from "@/lib/types";
 
 export type AdminCategory = { id: number; name: string };
 
@@ -20,6 +21,7 @@ export type AdminProduct = Omit<
 > & {
   description: string;
   material: string | null;
+  option_type: OptionType;
   product_categories: { category_id: number }[];
   product_variants: {
     id: number;
@@ -54,7 +56,7 @@ export async function getAdminProduct(id: string) {
     .from("products")
     .select(
       `id, name, description, material, price, sale_price, is_visible,
-       made_to_order, product_categories (category_id),
+       made_to_order, option_type, product_categories (category_id),
        product_variants (id, color_name, color_hex, size, stock),
        product_images (path)`,
     )

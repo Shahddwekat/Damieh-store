@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent } from "react";
-import { Check, MessageCircle, Minus, Plus } from "lucide-react";
-import type { Product } from "@/lib/types";
+import { Banknote, Check, MessageCircle, Minus, Plus } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { roundMoney } from "@/lib/money";
 import { popButton } from "@/lib/pop";
+import type { Product } from "@/lib/types";
 
 type Props = {
   product: Product;
@@ -16,8 +17,14 @@ export default function ProductOptions(props: Props) {
 }
 
 function Options({ product, whatsappNumber }: Props) {
-  const [color, setColor] = useState(product.colors?.[0]?.name);
-  const [size, setSize] = useState(product.sizes?.[0]);
+  const { colors = [], sizes = [], variants } = product;
+  const isModel = product.optionType === "model";
+  const sizeLabel = isModel ? "نوع الموبايل" : "المقاس";
+
+  const [color, setColor] = useState(colors[0]?.name);
+  // With more than one size, the customer chooses. A ready choice here would
+  // send cases for the wrong phone.
+  const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : undefined);
   const [quantity, setQuantity] = useState(1);
   const [notice, setNotice] = useState("");
   // Counts successful clicks: above zero, the button itself says "added"
@@ -33,30 +40,39 @@ function Options({ product, whatsappNumber }: Props) {
 
   const { addToCart, isReady } = useCart();
 
-  // Find selected variant
-  const variant = product.variants?.find(
-    (v) => v.color === color && v.size === size
-  );
+  function getStock(colorName?: string, sizeName?: string) {
+    if (!variants) return product.stock;
+    return (
+      variants.find(
+        (item) => item.color === colorName && item.size === sizeName,
+      )?.stock ?? 0
+    );
+  }
 
-  // Get available stock
-  const stock = product.variants
-    ? (variant?.stock ?? 0)
-    : product.stock;
+  const needsSize = sizes.length > 0 && !size;
+  const stock = needsSize ? 0 : getStock(color, size);
+  // Before a size is chosen, the color is sold out only if all sizes are
+  const isSoldOut = needsSize
+    ? sizes.every((item) => getStock(color, item) === 0)
+    : stock === 0;
+  const count = Math.min(quantity, Math.max(1, stock));
 
-  const soldOut = stock <= 0;
-
-  const count = Math.min(quantity, Math.max(0, stock));
-
-  // Reset quantity when options change
-  function resetQuantity() {
+  // A new choice starts from one piece
+  function clearAnswer() {
     setQuantity(1);
     setNotice("");
     setAddedCount(0);
   }
 
-  // Add product to cart
+  // True when the customer can continue, otherwise tells her what is missing
+  function checkSize() {
+    if (!needsSize) return true;
+    setNotice(isModel ? "اختاري نوع موبايلك أول" : "اختاري المقاس أول");
+    return false;
+  }
+
   function handleAddToCart(event: MouseEvent<HTMLButtonElement>) {
-    if (soldOut || !isReady) return;
+    if (!checkSize()) return;
 
     const success = addToCart({
       slug: product.slug,
@@ -76,200 +92,175 @@ function Options({ product, whatsappNumber }: Props) {
     }
   }
 
-  // Order through WhatsApp
   function orderOnWhatsApp() {
+    if (!checkSize()) return;
     if (!whatsappNumber) {
       setNotice("الطلب عبر واتساب رح يتوفر قريباً");
       return;
     }
 
     const message = [
-      "مرحبا ضَمّة، حابة أطلب " + product.name,
-      color && "اللون: " + color,
-      size && "المقاس: " + size,
-      "الكمية: " + count,
-      "المجموع: " + product.price * count + " ₪",
+      `مرحبا ضَمّة، حابة أطلب ${product.name}`,
+      color && `اللون: ${color}`,
+      size && `${sizeLabel}: ${size}`,
+      `الكمية: ${count}`,
+      `المجموع: ${roundMoney(product.price * count)} ₪`,
       window.location.href,
     ]
       .filter(Boolean)
       .join("\n");
 
     window.open(
-      "https://wa.me/" +
-        whatsappNumber +
-        "?text=" +
-        encodeURIComponent(message),
+      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`,
       "_blank",
-      "noopener,noreferrer"
+      "noopener,noreferrer",
     );
   }
 
-  // Styles
-  const optionStyle =
-    "flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-black/15 bg-white px-3 transition-colors cursor-pointer aria-pressed:border-current aria-pressed:ring-1 aria-pressed:ring-current";
-
   const stepStyle =
-    "grid size-11 place-items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-30";
-
-  const actionStyle =
-    "flex min-h-12 w-full items-center justify-center gap-2 rounded-md font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
+    "grid size-12 cursor-pointer place-items-center rounded-full transition-colors enabled:hover:text-action disabled:cursor-not-allowed disabled:opacity-30";
 
   return (
-    <div dir="rtl" className="mt-8 space-y-6 text-[#6b3e2e]">
-
-      {/* Colors */}
-      {!!product.colors?.length && (
+    <div className="mt-6 space-y-7 border-t border-ink/15 pt-6">
+      {/* Colors: round samples, with the chosen name beside the title */}
+      {colors.length > 0 && (
         <fieldset>
-          <legend className="mb-2 font-medium">
-            اللون
+          <legend className="font-bold">
+            اللون: <span className="font-normal">{color}</span>
           </legend>
-
-          <div className="flex flex-wrap gap-2">
-            {product.colors.map(({ name, hex }) => (
+          <div className="mt-3 flex flex-wrap gap-3">
+            {colors.map(({ name, hex }) => (
               <button
                 key={name}
                 type="button"
-                className={optionStyle}
+                aria-label={name}
                 aria-pressed={color === name}
+                title={name}
                 onClick={() => {
                   if (name === color) return;
-
                   setColor(name);
-                  resetQuantity();
+                  clearAnswer();
                 }}
-              >
-                <span
-                  className="size-5 rounded-full border border-black/10"
-                  style={{ backgroundColor: hex }}
-                />
-
-                {name}
-              </button>
+                className="size-11 cursor-pointer rounded-full border border-ink/20 ring-offset-3 ring-offset-cream transition-shadow hover:ring-1 hover:ring-ink/50 aria-pressed:ring-2 aria-pressed:ring-ink"
+                style={{ backgroundColor: hex }}
+              />
             ))}
           </div>
         </fieldset>
       )}
 
-      {/* Sizes */}
-      {!!product.sizes?.length && (
+      {/* Sizes or phone models */}
+      {sizes.length > 0 && (
         <fieldset>
-          <legend className="mb-2 font-medium">
-            المقاس
+          <legend className="font-bold">
+            {sizeLabel}:{" "}
+            <span className="font-normal">
+              {size ? <bdi>{size}</bdi> : "اختاري"}
+            </span>
           </legend>
-
-          <div className="flex flex-wrap gap-2">
-            {product.sizes.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={optionStyle}
-                aria-pressed={size === value}
-                onClick={() => {
-                  if (value === size) return;
-
-                  setSize(value);
-                  resetQuantity();
-                }}
-              >
-                {value}
-              </button>
-            ))}
+          <div
+            className={
+              isModel
+                ? "mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3"
+                : "mt-3 flex flex-wrap gap-2"
+            }
+          >
+            {sizes.map((item) => {
+              const isOut = getStock(color, item) === 0;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={size === item}
+                  disabled={isOut}
+                  onClick={() => {
+                    if (item === size) return;
+                    setSize(item);
+                    clearAnswer();
+                  }}
+                  className="min-h-11 min-w-12 cursor-pointer rounded-full border border-ink/30 px-4 text-sm transition-colors enabled:hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white disabled:cursor-not-allowed disabled:border-ink/15 disabled:text-ink/45 disabled:line-through"
+                >
+                  <bdi>{item}</bdi>
+                  {isOut && <span className="sr-only"> نفدت</span>}
+                </button>
+              );
+            })}
           </div>
         </fieldset>
       )}
 
-      {/* Quantity */}
-      <fieldset>
-        <legend className="mb-2 font-medium">
-          الكمية
-        </legend>
-
-        <div className="inline-flex items-center rounded-md border border-black/15 bg-white">
-
-          <button
-            type="button"
-            aria-label="تقليل الكمية"
-            className={stepStyle}
-            disabled={count <= 1}
-            onClick={() => {
-              setQuantity(count - 1);
-              setNotice("");
-            }}
-          >
-            <Minus size={18} />
-          </button>
-
-          <output className="w-8 text-center">
-            {count}
-          </output>
-
-          <button
-            type="button"
-            aria-label="زيادة الكمية"
-            className={stepStyle}
-            disabled={count >= stock}
-            onClick={() => {
-              setQuantity(count + 1);
-              setNotice("");
-            }}
-          >
-            <Plus size={18} />
-          </button>
-
-        </div>
-      </fieldset>
-
-      {/* Action buttons */}
       <div className="space-y-3">
+        {/* Quantity and the cart button share one line */}
+        <div className="flex gap-3">
+          <div
+            role="group"
+            aria-label="الكمية"
+            className="flex shrink-0 items-center rounded-full border border-ink/30"
+          >
+            <button
+              type="button"
+              aria-label="تقليل الكمية"
+              disabled={count <= 1}
+              onClick={() => {
+                setQuantity(count - 1);
+                setNotice("");
+              }}
+              className={stepStyle}
+            >
+              <Minus size={16} />
+            </button>
+            <output className="w-5 text-center font-bold">{count}</output>
+            <button
+              type="button"
+              aria-label="زيادة الكمية"
+              disabled={count >= stock}
+              onClick={() => {
+                setQuantity(count + 1);
+                setNotice("");
+              }}
+              className={stepStyle}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
 
-        {/* Add to cart */}
-        <button
-          type="button"
-          disabled={soldOut || !isReady}
-          className={
-            actionStyle +
-            " bg-action text-white enabled:hover:bg-action-dark"
-          }
-          onClick={handleAddToCart}
-        >
-          {isAdded && <Check size={20} aria-hidden="true" />}
-          {isAdded
-            ? "تمت الإضافة للسلة"
-            : soldOut
-              ? "نفدت الكمية"
-              : "أضيفي للسلة"}
-        </button>
+          <button
+            type="button"
+            disabled={isSoldOut || !isReady}
+            onClick={handleAddToCart}
+            className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-action px-4 font-medium text-white transition-colors enabled:hover:bg-action-dark disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isAdded && <Check size={20} aria-hidden="true" />}
+            {isAdded ? "انضافت" : isSoldOut ? "نفدت الكمية" : "أضيفي للسلة"}
+          </button>
+        </div>
 
-        {/* WhatsApp */}
-        <button
-          type="button"
-          disabled={soldOut}
-          className={
-            actionStyle +
-            " border border-current enabled:hover:bg-white/40"
-          }
-          onClick={orderOnWhatsApp}
-        >
-          <MessageCircle size={20} />
-          اطلبي عبر واتساب
-        </button>
-
-        {/* Only problems are written here. Success shows on the button, and
-            screen readers hear it from this line */}
+        {/* Problems are written here. Success shows on the button, and screen
+            readers hear it from this line */}
         <p
           role="status"
-          className={`text-center text-sm font-medium empty:sr-only ${
-            isAdded ? "sr-only" : "text-action"
+          className={`font-medium text-action empty:hidden ${
+            isAdded ? "sr-only" : ""
           }`}
         >
-          {isAdded
-            ? "تمت الإضافة للسلة"
-            : soldOut
-              ? "هذا الخيار غير متوفر حالياً"
-              : notice}
+          {isAdded ? "تمت الإضافة للسلة" : notice}
         </p>
 
+        <button
+          type="button"
+          disabled={isSoldOut}
+          onClick={orderOnWhatsApp}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 font-medium underline-offset-4 transition-colors enabled:hover:text-action enabled:hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <MessageCircle size={20} aria-hidden="true" />
+          أو اطلبيها عبر واتساب
+        </button>
       </div>
+
+      <p className="flex items-center gap-3 border-t border-ink/15 pt-5 text-muted">
+        <Banknote size={22} aria-hidden="true" className="shrink-0" />
+        الدفع كاش لما يوصلك الطلب
+      </p>
     </div>
   );
 }

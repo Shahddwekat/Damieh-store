@@ -1,10 +1,12 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { sortModels } from "@/lib/phone-models";
 import { supabase } from "@/lib/supabase";
 import type {
   Catalog,
   Category,
   DeliveryRegion,
   HeroStyle,
+  OptionType,
   OrderSummary,
   Product,
   StoreSettings,
@@ -19,6 +21,7 @@ type ProductRow = {
   price: number;
   sale_price: number | null;
   made_to_order: boolean;
+  option_type: OptionType;
   product_categories: { categories: { slug: string } | null }[];
   product_images: { path: string }[];
   product_variants: {
@@ -42,6 +45,8 @@ function toProduct(row: ProductRow): Product {
     if (variant.size) sizes.add(variant.size);
   }
 
+  const sizeNames =
+    row.option_type === "model" ? sortModels([...sizes]) : [...sizes];
   const hasOptions = colors.size > 0 || sizes.size > 0;
 
   return {
@@ -59,7 +64,8 @@ function toProduct(row: ProductRow): Product {
       colors.size > 0
         ? Array.from(colors, ([name, hex]) => ({ name, hex }))
         : undefined,
-    sizes: sizes.size > 0 ? Array.from(sizes) : undefined,
+    sizes: sizes.size > 0 ? sizeNames : undefined,
+    optionType: row.option_type,
     stock: row.product_variants.reduce((sum, item) => sum + item.stock, 0),
     madeToOrder: row.made_to_order,
     variants: hasOptions
@@ -84,6 +90,7 @@ export async function getCatalog(): Promise<Catalog> {
     .from("products")
     .select(
       `slug, name, description, material, price, sale_price, made_to_order,
+       option_type,
        product_categories (categories (slug)),
        product_images (path),
        product_variants (id, color_name, color_hex, size, stock)`,

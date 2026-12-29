@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
+import ShopNowButton from "@/components/ShopNowButton";
 
 type HeroProps = {
   images: string[];
@@ -69,12 +70,7 @@ export default function Hero({ images, title, text }: HeroProps) {
         <p className="mx-auto mt-3 max-w-md text-lg leading-8 text-muted md:mx-0 md:mt-4">
           {text}
         </p>
-        <a
-          href="#new"
-          className="mt-6 inline-block rounded-md bg-action px-8 py-3 font-medium text-white transition-colors hover:bg-action-dark md:mt-8"
-        >
-          تسوّقي الآن
-        </a>
+        <ShopNowButton className="mt-6 md:mt-8" />
 
         {images.length > 1 && (
           <div className="mt-6 flex items-center justify-center md:-ms-3 md:justify-start">
