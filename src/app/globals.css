@@ -39,7 +39,15 @@ body {
   }
 }
 
-/* Charms on the homepage bag. Sizes follow the board's width (cqw). */
+/* The first part of the homepage fills the screen under the header.
+   On computers the drawing board grows with the height of the screen. */
+.hero-screen {
+  --board: clamp(56rem, (100svh - 8.5rem) * 2.069, 84rem);
+  width: min(100%, max(75rem, var(--board)));
+  min-height: calc(100svh - 5.3rem);
+}
+
+/* Charms on the homepage bag and phone case. Sizes follow the board's width (cqw). */
 .charm-board {
   container-type: inline-size;
 }
@@ -78,7 +86,7 @@ body {
   }
 
   .charm-home {
-    left: calc(28.5% + var(--row) * 8.6%);
+    left: calc(50% + var(--row) * 8.2%);
     top: 109%;
     width: 8cqw;
   }

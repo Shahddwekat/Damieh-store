@@ -113,7 +113,7 @@ const link = z
 export const settingsSchema = z.object({
   heroTitle: z.string().trim().min(2, "اكتبي العنوان").max(80, "العنوان طويل"),
   heroText: z.string().trim().min(2, "اكتبي النص").max(250, "النص طويل"),
-  heroStyle: z.enum(["charms", "photos"]),
+  heroStyle: z.enum(["charms", "case", "photos"]),
   heroImages: z
     .array(z.string().regex(/^[\w-]+\.jpg$/, "ارفعي الصورة كمان مرة"))
     .max(5, "5 صور كحد أقصى"),
@@ -139,7 +139,7 @@ export const settingsSchema = z.object({
     .max(100, "الرقم كبير"),
 }).refine(
   (settings) =>
-    settings.heroStyle === "charms" || settings.heroImages.length > 0,
+    settings.heroStyle !== "photos" || settings.heroImages.length > 0,
   { path: ["heroImages"], message: "ارفعي صورة وحدة على الأقل" },
 );
 

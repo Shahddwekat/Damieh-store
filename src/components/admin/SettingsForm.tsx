@@ -17,10 +17,19 @@ const heroStyles = [
     name: "حقيبة وتشارمز",
     hint: "الزبونة بتسحب التشارمز على الحقيبة",
   },
-  { value: "photos", name: "صور", hint: "صورك إنتِ، جنب الكلام" },
+  {
+    value: "case",
+    name: "كفر وتشارمز",
+    hint: "الزبونة بتسحب التشارمز على الكفر",
+  },
+  { value: "photos", name: "صور", hint: "صورك إنتِ على كل الشاشة" },
 ] as const;
 
-export default function SettingsForm({ settings }: { settings: AdminSettings }) {
+export default function SettingsForm({
+  settings,
+}: {
+  settings: AdminSettings;
+}) {
   const saving = useSave();
   const [values, setValues] = useState({
     heroTitle: settings.hero_title,
@@ -81,7 +90,7 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
           </FormField>
           <fieldset>
             <legend className="font-medium">شكل الواجهة</legend>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <div className="mt-2 grid gap-3 sm:grid-cols-3">
               {heroStyles.map((style) => (
                 <label
                   key={style.value}
@@ -99,7 +108,9 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
                   />
                   <span>
                     {style.name}
-                    <span className="block text-sm text-muted">{style.hint}</span>
+                    <span className="block text-sm text-muted">
+                      {style.hint}
+                    </span>
                   </span>
                 </label>
               ))}
@@ -109,7 +120,8 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
             <div>
               <p className="font-medium">الصور</p>
               <p className="mb-3 mt-1 text-sm text-muted">
-                لحد 5 صور بالعرض، وبيتبدّلوا لحالهم. خلّي المنتج بنص الصورة.
+                لحد 5 صور بالعرض، وبيتبدّلوا لحالهم. خلّي المنتج على شمال الصورة،
+                لأنه الكلام بيجي على اليمين.
               </p>
               <ImageUploader
                 maxImages={5}
@@ -121,11 +133,17 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
                 onBusyChange={setIsUploading}
               />
               {heroError && (
-                <p className="mt-2 text-sm font-medium text-error">{heroError}</p>
+                <p className="mt-2 text-sm font-medium text-error">
+                  {heroError}
+                </p>
               )}
             </div>
           )}
-          <FormField label="شريط الإعلان فوق" optional error={errors.announcement}>
+          <FormField
+            label="شريط الإعلان فوق"
+            optional
+            error={errors.announcement}
+          >
             {(field) => (
               <input
                 {...field}
@@ -138,7 +156,11 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
 
         <section className={card}>
           <h2 className="text-xl font-bold">التواصل</h2>
-          <FormField label="رقم الواتساب" optional error={errors.whatsappNumber}>
+          <FormField
+            label="رقم الواتساب"
+            optional
+            error={errors.whatsappNumber}
+          >
             {(field) => (
               <input
                 {...field}
@@ -151,10 +173,19 @@ export default function SettingsForm({ settings }: { settings: AdminSettings }) 
             )}
           </FormField>
           <FormField label="رابط إنستغرام" optional error={errors.instagramUrl}>
-            {(field) => <input {...field} {...bind("instagramUrl")} type="url" dir="ltr" />}
+            {(field) => (
+              <input
+                {...field}
+                {...bind("instagramUrl")}
+                type="url"
+                dir="ltr"
+              />
+            )}
           </FormField>
           <FormField label="رابط تيك توك" optional error={errors.tiktokUrl}>
-            {(field) => <input {...field} {...bind("tiktokUrl")} type="url" dir="ltr" />}
+            {(field) => (
+              <input {...field} {...bind("tiktokUrl")} type="url" dir="ltr" />
+            )}
           </FormField>
         </section>
 

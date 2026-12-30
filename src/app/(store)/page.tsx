@@ -24,7 +24,11 @@ export default async function HomePage() {
           text={settings.heroText}
         />
       ) : (
-        <HeroCharms title={settings.heroTitle} text={settings.heroText} />
+        <HeroCharms
+          item={settings.heroStyle === "case" ? "case" : "bag"}
+          title={settings.heroTitle}
+          text={settings.heroText}
+        />
       )}
 
       {/* New products */}

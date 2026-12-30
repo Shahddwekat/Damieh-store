@@ -47,7 +47,7 @@ export type Catalog = {
   loadedAt: number;
 };
 
-export type HeroStyle = "charms" | "photos";
+export type HeroStyle = "charms" | "case" | "photos";
 
 export type StoreSettings = {
   heroTitle: string;
