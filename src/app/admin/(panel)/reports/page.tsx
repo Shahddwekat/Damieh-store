@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import AdminLoading from "@/app/admin/(panel)/loading";
 import EraseCustomers from "@/components/admin/EraseCustomers";
 import ReportControls from "@/components/admin/ReportControls";
@@ -30,6 +31,8 @@ function shortDay(day: string) {
 }
 
 async function Report({ searchParams }: ReportsPageProps) {
+  // The current month must come from the visit, not from when the site was built
+  await connection();
   const params = await searchParams;
   const month = readMonth(params.month);
   const hasNames = params.names !== "0";
