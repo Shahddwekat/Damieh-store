@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import AdminLoading from "@/app/admin/(panel)/loading";
+import DeleteProductButton from "@/components/admin/DeleteProductButton";
 import ProductForm from "@/components/admin/ProductForm";
 import { getAdminCategories, getAdminProduct } from "@/lib/admin-products";
 
@@ -16,11 +17,14 @@ async function EditProduct({ params }: EditProductPageProps) {
 
   // The key starts a fresh form whenever the saved product changes
   return (
-    <ProductForm
-      key={JSON.stringify(product)}
-      product={product}
-      categories={categories}
-    />
+    <>
+      <ProductForm
+        key={JSON.stringify(product)}
+        product={product}
+        categories={categories}
+      />
+      <DeleteProductButton id={product.id} name={product.name} />
+    </>
   );
 }
 

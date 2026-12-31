@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CircleCheck, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import OrderProgress from "@/components/OrderProgress";
 import { roundMoney } from "@/lib/money";
+import type { OrderStatus } from "@/lib/order-status";
 import { getOrderSummary, getSettings } from "@/lib/store-data";
 
 type OrderPageProps = {
@@ -11,8 +14,31 @@ type OrderPageProps = {
 };
 
 export const metadata: Metadata = {
-  title: "تم الطلب | ضَمّة",
+  title: "طلبك | ضَمّة",
   robots: { index: false },
+};
+
+const news: Record<OrderStatus, { title: string; text: string }> = {
+  new: {
+    title: "وصلنا طلبك، شكراً إلك ♡",
+    text: "رح نتواصل معك على رقمك لنأكد الطلب وموعد التوصيل.",
+  },
+  confirmed: {
+    title: "طلبك تأكد ♡",
+    text: "عم نجهزه إلك، وبنخبرك لما يطلع للتوصيل.",
+  },
+  shipped: {
+    title: "طلبك بالطريق ♡",
+    text: "خلّي موبايلك قريب، شركة التوصيل ممكن تتصل فيك.",
+  },
+  delivered: {
+    title: "وصل طلبك ♡",
+    text: "بنتمنى يكون عجبك. إذا في أي ملاحظة، احكيلنا.",
+  },
+  cancelled: {
+    title: "هالطلب انلغى",
+    text: "إذا انلغى بالغلط أو بدك تطلبي من جديد، احكيلنا.",
+  },
 };
 
 async function OrderDetails({ params }: OrderPageProps) {
@@ -24,22 +50,36 @@ async function OrderDetails({ params }: OrderPageProps) {
 
   if (!order) notFound();
 
+  const { title, text } = news[order.status];
+
   const message = encodeURIComponent(
     `مرحبا ضَمّة، بخصوص طلبي رقم ${order.orderNumber}`,
   );
 
   return (
     <>
-      <CircleCheck size={56} strokeWidth={1.4} className="mx-auto text-success" />
-      <h1 className="mt-4 text-center text-3xl font-bold md:text-4xl">
-        وصلنا طلبك، شكراً إلك ♡
+      <h1 className="text-center text-3xl font-bold md:text-4xl">
+        {title}
       </h1>
       <p className="mt-4 text-center text-lg">
         رقم الطلب: <strong>{order.orderNumber}</strong>
       </p>
       <p className="mt-2 text-center leading-8 text-muted">
-        رح نتواصل معك على رقمك لنأكد الطلب وموعد التوصيل.
+        {text}
       </p>
+
+      {order.status !== "cancelled" && (
+        <>
+          <OrderProgress order={order} />
+          {order.status !== "delivered" && (
+            <p className="mt-6 text-center text-sm leading-7 text-muted">
+              احفظي رابط هالصفحة، وارجعي عليها بأي وقت لتشوفي وين وصل طلبك.
+              <br />
+              <CopyLinkButton />
+            </p>
+          )}
+        </>
+      )}
 
       <section className="mt-10 rounded-lg border border-ink/15 bg-white/40 p-6">
         <h2 className="text-xl font-bold">ملخّص الطلب</h2>

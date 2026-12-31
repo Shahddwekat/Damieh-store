@@ -27,6 +27,9 @@ const messages: Record<string, string> = {
   DELIVERY_CHANGED: "المناطق تغيّرت من مكان ثاني. حدّثي الصفحة وجربي كمان مرة.",
   OUT_OF_STOCK: "الكمية المطلوبة أكثر من الموجود بالمخزون.",
   ORDER_CHANGED: "الطلب تغيّر من مكان ثاني. حدّثي الصفحة وجربي كمان مرة.",
+  PRODUCT_IN_ORDER:
+    "هالمنتج بطلب لسا ما وصل، فما بينحذف هلأ. اخفيه، واحذفيه بعد ما يوصل الطلب.",
+  PRODUCT_NOT_FOUND: "هالمنتج محذوف من قبل. حدّثي الصفحة.",
   ORDER_CLOSED: "الطلب طلع للتوصيل أو انلغى، فما بقدر يتعدّل.",
 };
 
@@ -95,6 +98,8 @@ export async function saveSettings(input: SettingsInput): Promise<SaveResult> {
       instagram_url: settings.instagramUrl || null,
       tiktok_url: settings.tiktokUrl || null,
       low_stock_limit: settings.lowStockLimit,
+      stale_months: settings.staleMonths,
+      erase_months: settings.eraseMonths,
     })
     .eq("id", 1);
   if (error) return failed(error);
@@ -145,6 +150,43 @@ export async function deleteCoupon(id: number): Promise<SaveResult> {
   const supabase = await requireAdmin();
   const { error } = await supabase.from("coupons").delete().eq("id", id);
   return error ? failed(error) : showChanges();
+}
+
+export async function hideProduct(id: number): Promise<SaveResult> {
+  const supabase = await requireAdmin();
+  const { error } = await supabase
+    .from("products")
+    .update({ is_visible: false })
+    .eq("id", id);
+  return error ? failed(error) : showChanges();
+}
+
+export async function deleteProduct(
+  id: number,
+  openList = false,
+): Promise<SaveResult> {
+  const supabase = await requireAdmin();
+  const { data: photos, error } = await supabase.rpc("delete_product", {
+    p_id: id,
+  });
+  if (error) return failed(error);
+
+  if (photos?.length > 0) {
+    await supabase.storage.from(imageBucket).remove(photos);
+  }
+  if (!openList) return showChanges();
+
+  updateTag("store");
+  redirect("/admin/products");
+}
+
+export async function eraseOldCustomers(): Promise<SaveResult> {
+  const supabase = await requireAdmin();
+  const { error } = await supabase.rpc("erase_old_customers");
+  if (error) return failed(error);
+
+  refresh();
+  return {};
 }
 
 export async function updateOrder(

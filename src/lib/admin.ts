@@ -71,6 +71,8 @@ export type OrderDetails = OrderListItem & {
   coupon_code: string | null;
   coupon_kind: CouponKind | null;
   coupon_value: number | null;
+  // Set when the customer's details were erased
+  erased_at: string | null;
   order_items: {
     id: number;
     variant_id: number | null;
@@ -91,7 +93,7 @@ export async function getOrder(id: string) {
     .select(
       `id, order_number, status, customer_name, phone, alternative_phone,
        region_name, city, address, landmark, notes, subtotal, delivery_fee,
-       discount, coupon_code, coupon_kind, coupon_value, total, created_at,
+       discount, coupon_code, coupon_kind, coupon_value, total, created_at, erased_at,
        order_items (id, variant_id, product_name, color_name, size, unit_price, quantity)`,
     )
     .eq("id", id)
@@ -102,6 +104,13 @@ export async function getOrder(id: string) {
   if (error) throw new Error(`Could not load the order: ${error.message}`);
   if (!data) notFound();
   return data;
+}
+
+export function formatDay(value: string) {
+  return new Intl.DateTimeFormat("ar-u-nu-latn", {
+    dateStyle: "medium",
+    timeZone: "Asia/Hebron",
+  }).format(new Date(value));
 }
 
 export function formatDate(value: string) {

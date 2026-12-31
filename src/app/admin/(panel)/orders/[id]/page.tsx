@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { MessageCircle, Pencil, Phone, Printer } from "lucide-react";
+import { Pencil, Phone, Printer } from "lucide-react";
 import AdminLoading from "@/app/admin/(panel)/loading";
+import OrderMessage from "@/components/admin/OrderMessage";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
 import StatusBadge from "@/components/admin/StatusBadge";
-import { formatDate, getOrder } from "@/lib/admin";
+import { formatDate, formatDay, getOrder } from "@/lib/admin";
 import { roundMoney } from "@/lib/money";
 import { canEditOrder } from "@/lib/order-status";
 
@@ -12,26 +13,12 @@ type AdminOrderPageProps = {
   params: Promise<{ id: string }>;
 };
 
-// WhatsApp needs the country code. Numbers saved as 05... don't say if they
-// are 970 or 972, so those only get a call button.
-function getWhatsAppLink(phone: string, message: string) {
-  const digits = phone.replace("+", "");
-  return digits.startsWith("97")
-    ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
-    : undefined;
-}
-
 const sideLink =
   "flex min-h-11 items-center gap-3 font-medium hover:text-action";
 
 async function OrderDetails({ params }: AdminOrderPageProps) {
   const { id } = await params;
   const order = await getOrder(id);
-  const whatsAppLink = getWhatsAppLink(
-    order.phone,
-    `مرحبا ${order.customer_name}، معك ضَمّة بخصوص طلبك رقم ${order.order_number}`,
-  );
-
   const details = [
     ["رقم ثاني", order.alternative_phone],
     ["المنطقة", order.region_name],
@@ -98,27 +85,24 @@ async function OrderDetails({ params }: AdminOrderPageProps) {
 
           <section className="rounded-lg border border-ink/10 bg-surface p-6">
             <h2 className="text-xl font-bold">الزبونة</h2>
-            <p className="mt-4 text-lg font-medium">{order.customer_name}</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <a
-                href={`tel:${order.phone}`}
-                className="flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors hover:bg-ink hover:text-white"
-              >
-                <Phone size={18} />
-                <span dir="ltr">{order.phone}</span>
-              </a>
-              {whatsAppLink && (
-                <a
-                  href={whatsAppLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors hover:bg-ink hover:text-white"
-                >
-                  <MessageCircle size={18} />
-                  واتساب
-                </a>
-              )}
-            </div>
+            {order.erased_at ? (
+              <p className="mt-4 text-muted">
+                انمسحت بياناتها بتاريخ {formatDay(order.erased_at)}.
+              </p>
+            ) : (
+              <>
+                <p className="mt-4 text-lg font-medium">{order.customer_name}</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <a
+                    href={`tel:${order.phone}`}
+                    className="flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors hover:bg-ink hover:text-white"
+                  >
+                    <Phone size={18} />
+                    <span dir="ltr">{order.phone}</span>
+                  </a>
+                </div>
+              </>
+            )}
             <dl className="mt-6 space-y-3">
               {details.map(([label, value]) => (
                 <div key={label} className="grid gap-1 sm:grid-cols-[140px_1fr]">
@@ -132,20 +116,34 @@ async function OrderDetails({ params }: AdminOrderPageProps) {
 
         <aside className="rounded-lg border border-ink/10 bg-surface p-6">
           <h2 className="text-xl font-bold">حالة الطلب</h2>
-          <OrderStatusForm orderId={order.id} status={order.status} />
+          {order.erased_at ? (
+            <p className="mt-3 text-muted">هالطلب قديم وما بيتغيّر.</p>
+          ) : (
+            <>
+              <OrderStatusForm orderId={order.id} status={order.status} />
+              <OrderMessage
+                orderId={order.id}
+                orderNumber={order.order_number}
+                status={order.status}
+                name={order.customer_name}
+                phone={order.phone}
+                total={order.total}
+              />
 
-          <div className="mt-4 border-t border-ink/10 pt-3">
-            {canEditOrder(order.status) && (
-              <Link href={`/admin/orders/${order.id}/edit`} className={sideLink}>
-                <Pencil size={18} />
-                عدّلي الطلب
-              </Link>
-            )}
-            <Link href={`/admin/orders/${order.id}/label`} className={sideLink}>
-              <Printer size={18} />
-              ملصق التوصيل
-            </Link>
-          </div>
+              <div className="mt-4 border-t border-ink/10 pt-3">
+                {canEditOrder(order.status) && (
+                  <Link href={`/admin/orders/${order.id}/edit`} className={sideLink}>
+                    <Pencil size={18} />
+                    عدّلي الطلب
+                  </Link>
+                )}
+                <Link href={`/admin/orders/${order.id}/label`} className={sideLink}>
+                  <Printer size={18} />
+                  ملصق التوصيل
+                </Link>
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </>

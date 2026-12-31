@@ -1,4 +1,5 @@
 import type { CouponKind } from "@/lib/money";
+import type { OrderStatus } from "@/lib/order-status";
 
 export type Category = {
   slug: string;
@@ -80,6 +81,10 @@ export type Coupon = {
 
 export type OrderSummary = {
   orderNumber: number;
+  status: OrderStatus;
+  createdAt: string;
+  // When the order reached each status, if it did
+  statusTimes: Partial<Record<OrderStatus, string>>;
   subtotal: number;
   deliveryFee: number;
   discount: number;

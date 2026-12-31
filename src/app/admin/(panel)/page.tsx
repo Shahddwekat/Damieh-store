@@ -1,12 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import AdminLoading from "@/app/admin/(panel)/loading";
-import { getDashboard } from "@/lib/admin-store";
+import StaleProductButtons from "@/components/admin/StaleProductButtons";
+import ProductImage from "@/components/ProductImage";
+import { formatDay } from "@/lib/admin";
+import { getDashboard, getStaleProducts } from "@/lib/admin-store";
+import { getOldCustomers } from "@/lib/reports";
 
 const card = "rounded-lg border border-ink/10 bg-surface p-5 md:p-6";
 
 async function Dashboard() {
-  const data = await getDashboard();
+  const [data, staleProducts, oldCustomers] = await Promise.all([
+    getDashboard(),
+    getStaleProducts(),
+    getOldCustomers(),
+  ]);
 
   const orderCards = [
     { label: "طلبات جديدة", value: data.newOrders, status: "new" },
@@ -42,8 +50,26 @@ async function Dashboard() {
         ))}
       </div>
       <p className="mt-3 text-sm text-muted">
-        المبيعات بدون سعر التوصيل وبدون الطلبات الملغية.
+        المبيعات بدون سعر التوصيل وبدون الطلبات الملغية.{" "}
+        <Link
+          href="/admin/reports"
+          className="underline underline-offset-4 hover:text-action"
+        >
+          تقارير الشهور
+        </Link>
       </p>
+
+      {oldCustomers.count > 0 && (
+        <Link
+          href="/admin/reports#old-customers"
+          className={`${card} mt-6 block transition-colors hover:border-brand`}
+        >
+          <p className="font-bold">في بيانات زباين قديمة بتقدري تمسحيها</p>
+          <p className="mt-1 text-sm text-muted">
+            عدد الطلبات: {oldCustomers.count}. نزّلي التقرير أول.
+          </p>
+        </Link>
+      )}
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
         <section className={card}>
@@ -96,6 +122,55 @@ async function Dashboard() {
           )}
         </section>
       </div>
+
+      {staleProducts.length > 0 && (
+        <section className={`${card} mt-6`}>
+          <h2 className="text-xl font-bold">ما انباعت من زمان</h2>
+          <p className="mt-1 text-sm text-muted">
+            جربي خصم أول. المدة بتتغيّر من{" "}
+            <Link
+              href="/admin/settings"
+              className="underline underline-offset-4 hover:text-action"
+            >
+              الإعدادات
+            </Link>
+            .
+          </p>
+          <ul className="mt-2 divide-y divide-ink/10">
+            {staleProducts.map((product) => (
+              <li
+                key={product.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+              >
+                <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-cream/50">
+                  <ProductImage
+                    path={product.image ?? undefined}
+                    alt=""
+                    sizes="56px"
+                    logoClassName="w-9"
+                  />
+                </div>
+                <div className="min-w-[60%] sm:min-w-0 flex-1">
+                  <p className="font-bold">{product.name}</p>
+                  <p className="text-sm text-muted">
+                    {product.salePrice ?? product.price} ₪
+                    {product.salePrice && " (عليه خصم)"}
+                    {" · "}
+                    {product.lastSold
+                      ? `آخر بيعة ${formatDay(product.lastSold)}`
+                      : "ما انباع ولا مرة"}
+                  </p>
+                </div>
+                <StaleProductButtons
+                  id={product.id}
+                  name={product.name}
+                  isOnSale={product.salePrice !== null}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

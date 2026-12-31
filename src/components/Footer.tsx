@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Package } from "lucide-react";
 import { FaInstagram, FaTiktok } from "react-icons/fa6";
 import Logo from "@/components/Logo";
 import type { StoreSettings } from "@/lib/types";
@@ -22,9 +23,16 @@ export default function Footer({ settings }: FooterProps) {
         </Link>
 
         <nav
-          aria-label="حساباتنا"
+          aria-label="روابط المتجر"
           className="flex flex-wrap justify-center gap-x-8 gap-y-2"
         >
+          <Link
+            href="/track"
+            className="flex min-h-11 items-center gap-3 text-xl font-bold underline-offset-8 hover:underline"
+          >
+            <Package size={26} aria-hidden="true" />
+            تتبعي طلبك
+          </Link>
           {socialLinks.map(({ name, href, Icon }) => (
             <a
               key={name}

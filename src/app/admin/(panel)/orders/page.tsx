@@ -3,6 +3,7 @@ import Link from "next/link";
 import StatusBadge from "@/components/admin/StatusBadge";
 import AdminLoading from "@/app/admin/(panel)/loading";
 import { formatDate, getOrders } from "@/lib/admin";
+import { erasedName } from "@/lib/reports";
 import { isOrderStatus, orderStatuses } from "@/lib/order-status";
 
 type OrdersPageProps = {
@@ -61,10 +62,10 @@ async function OrdersList({ searchParams }: OrdersPageProps) {
               >
                 <div className="min-w-0">
                   <p className="font-bold">
-                    {order.order_number} · {order.customer_name}
+                    {order.order_number} · {order.customer_name || erasedName}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    {order.city}، {order.region_name}
+                    {[order.city, order.region_name].filter(Boolean).join("، ")}
                   </p>
                   <p className="mt-1 text-sm text-muted">
                     {formatDate(order.created_at)}

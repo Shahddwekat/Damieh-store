@@ -133,6 +133,14 @@ export const settingsSchema = z.object({
     ),
   instagramUrl: link,
   tiktokUrl: link,
+  staleMonths: z
+    .int("اكتبي رقم")
+    .min(1, "شهر واحد على الأقل")
+    .max(24, "24 شهر كحد أقصى"),
+  eraseMonths: z
+    .int("اكتبي رقم")
+    .min(1, "شهر واحد على الأقل")
+    .max(120, "120 شهر كحد أقصى"),
   lowStockLimit: z
     .int("اكتبي رقم")
     .min(0, "الرقم ما بكون أقل من صفر")

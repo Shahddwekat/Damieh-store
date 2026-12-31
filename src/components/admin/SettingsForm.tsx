@@ -39,6 +39,8 @@ export default function SettingsForm({
     instagramUrl: settings.instagram_url ?? "",
     tiktokUrl: settings.tiktok_url ?? "",
     lowStockLimit: String(settings.low_stock_limit),
+    staleMonths: String(settings.stale_months),
+    eraseMonths: String(settings.erase_months),
   });
 
   const [heroStyle, setHeroStyle] = useState(settings.hero_style);
@@ -67,6 +69,8 @@ export default function SettingsForm({
         heroStyle,
         heroImages,
         lowStockLimit: toNumber(values.lowStockLimit) ?? NaN,
+        staleMonths: toNumber(values.staleMonths) ?? NaN,
+        eraseMonths: toNumber(values.eraseMonths) ?? NaN,
       }),
     );
   }
@@ -190,7 +194,7 @@ export default function SettingsForm({
         </section>
 
         <section className={card}>
-          <h2 className="text-xl font-bold">المخزون</h2>
+          <h2 className="text-xl font-bold">التذكيرات</h2>
           <FormField
             label="نبّهيني لما يضل من القطعة هالعدد أو أقل"
             error={errors.lowStockLimit}
@@ -201,6 +205,38 @@ export default function SettingsForm({
                 {...bind("lowStockLimit")}
                 type="number"
                 min={0}
+                inputMode="numeric"
+                className={`${inputStyle} max-w-32 block`}
+              />
+            )}
+          </FormField>
+          <FormField
+            label="ذكّريني بالمنتجات اللي ما انباعت من كم شهر"
+            error={errors.staleMonths}
+          >
+            {(field) => (
+              <input
+                {...field}
+                {...bind("staleMonths")}
+                type="number"
+                min={1}
+                max={24}
+                inputMode="numeric"
+                className={`${inputStyle} max-w-32 block`}
+              />
+            )}
+          </FormField>
+          <FormField
+            label="ذكّريني أمسح بيانات الزباين بعد كم شهر من ما يخلص الطلب"
+            error={errors.eraseMonths}
+          >
+            {(field) => (
+              <input
+                {...field}
+                {...bind("eraseMonths")}
+                type="number"
+                min={1}
+                max={120}
                 inputMode="numeric"
                 className={`${inputStyle} max-w-32 block`}
               />

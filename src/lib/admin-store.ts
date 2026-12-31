@@ -26,6 +26,23 @@ export async function getDashboard() {
   return data as Dashboard;
 }
 
+export type StaleProduct = {
+  id: number;
+  name: string;
+  price: number;
+  salePrice: number | null;
+  image: string | null;
+  // Empty when nobody ever bought it
+  lastSold: string | null;
+};
+
+export async function getStaleProducts() {
+  const supabase = await requireAdmin();
+  const { data, error } = await supabase.rpc("get_stale_products");
+  if (error) throw new Error(`Could not load old products: ${error.message}`);
+  return data as StaleProduct[];
+}
+
 export type AdminRegion = {
   id: number;
   name: string;
@@ -77,6 +94,8 @@ export type AdminSettings = {
   instagram_url: string | null;
   tiktok_url: string | null;
   low_stock_limit: number;
+  stale_months: number;
+  erase_months: number;
 };
 
 export async function getAdminSettings() {
@@ -85,7 +104,8 @@ export async function getAdminSettings() {
     .from("store_settings")
     .select(
       `hero_title, hero_text, hero_style, hero_images, announcement,
-       whatsapp_number, instagram_url, tiktok_url, low_stock_limit`,
+       whatsapp_number, instagram_url, tiktok_url, low_stock_limit,
+       stale_months, erase_months`,
     )
     .single()
     .overrideTypes<AdminSettings, { merge: false }>();

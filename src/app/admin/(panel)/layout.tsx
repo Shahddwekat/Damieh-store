@@ -16,6 +16,7 @@ const sections = [
   { name: "الأقسام", href: "/admin/categories" },
   { name: "التوصيل", href: "/admin/delivery" },
   { name: "الكوبونات", href: "/admin/coupons" },
+  { name: "التقارير", href: "/admin/reports" },
   { name: "الإعدادات", href: "/admin/settings" },
 ];
 

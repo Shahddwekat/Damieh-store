@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import AdminLoading from "@/app/admin/(panel)/loading";
 import PrintButton from "@/components/admin/PrintButton";
-import Logo from "@/components/Logo";
+import PrintLogo from "@/components/admin/PrintLogo";
 import { getOrder } from "@/lib/admin";
 
 type LabelPageProps = {
@@ -12,6 +13,8 @@ type LabelPageProps = {
 async function Label({ params }: LabelPageProps) {
   const { id } = await params;
   const order = await getOrder(id);
+  // Nothing to write on it after the address was erased
+  if (order.erased_at) notFound();
   const pieces = order.order_items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -35,7 +38,7 @@ async function Label({ params }: LabelPageProps) {
       {/* Black on white, so any printer prints it clearly */}
       <article className="mt-8 flex min-h-[150mm] w-[100mm] max-w-full flex-col border border-dashed border-ink/40 bg-white p-[6mm] text-black print:mt-0 print:min-h-0 print:border-0">
         <div className="flex items-center justify-between border-b-2 border-black pb-3">
-          <Logo className="w-20 text-black" />
+          <PrintLogo />
           <div className="text-left">
             <p className="text-sm">طلب رقم</p>
             <p className="text-2xl font-bold">{order.order_number}</p>
