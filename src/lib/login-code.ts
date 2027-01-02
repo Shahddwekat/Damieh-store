@@ -1,3 +1,6 @@
+// The same as "Email OTP length" in Supabase
+export const codeLength = 6;
+
 // A code from an email, typed with English or Arabic digits
 export function readCode(value: unknown) {
   return String(value ?? "")

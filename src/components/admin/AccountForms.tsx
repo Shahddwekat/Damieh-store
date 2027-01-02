@@ -7,6 +7,7 @@ import {
   confirmEmail,
   type EmailState,
 } from "@/app/admin/(panel)/account/actions";
+import CodeInput from "@/components/admin/CodeInput";
 import PasswordInput from "@/components/admin/PasswordInput";
 import FormField, { inputStyle } from "@/components/FormField";
 
@@ -181,15 +182,7 @@ function EmailCode({ first, email, onRestart }: EmailCodeProps) {
       <form key={state.step} action={action} className="mt-4 space-y-5">
         <input type="hidden" name="newEmail" value={state.newEmail} />
         <input type="hidden" name="step" value={state.step} />
-        <Input
-          label="الكود"
-          type="text"
-          name="code"
-          autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={12}
-        />
+        <CodeInput answer={state} />
         <Submit label="أكّدي" error={state.error} isPending={isPending} />
       </form>
       <button

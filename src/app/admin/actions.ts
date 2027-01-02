@@ -3,13 +3,13 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { readCode } from "@/lib/login-code";
+import { codeLength, readCode } from "@/lib/login-code";
 import { checkNewPassword } from "@/lib/new-password";
 import { isOrderStatus } from "@/lib/order-status";
 import { createPublicClient, supabase as publicClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-server";
 
-export type FormState = { error: string };
+export type FormState = { error: string; isCodeWrong?: boolean };
 
 export type LoginState = FormState & {
   // Set when the password was right and a code is on its way
@@ -91,7 +91,7 @@ export async function checkCode(
   form: FormData,
 ): Promise<FormState> {
   const token = readCode(form.get("code"));
-  if (token.length < 6) return { error: "اكتبي الكود كامل." };
+  if (token.length < codeLength) return { error: "اكتبي الكود كامل." };
 
   const supabase = await createAdminClient();
   const { error } = await supabase.auth.verifyOtp({
@@ -99,7 +99,7 @@ export async function checkCode(
     token,
     type: "email",
   });
-  if (error) return { error: getCodeError(error.code) };
+  if (error) return { error: getCodeError(error.code), isCodeWrong: true };
 
   const { data: isDone } = await supabase.rpc("finish_admin_login");
   if (!isDone) {
@@ -119,7 +119,7 @@ export async function resetPassword(
   const token = readCode(form.get("code"));
 
   // Checked first, because a code works only once
-  if (token.length < 6) return { error: "اكتبي الكود كامل." };
+  if (token.length < codeLength) return { error: "اكتبي الكود كامل." };
   const passwordError = checkNewPassword(form);
   if (passwordError) return { error: passwordError };
 
@@ -129,7 +129,7 @@ export async function resetPassword(
     token,
     type: "email",
   });
-  if (error) return { error: getCodeError(error.code) };
+  if (error) return { error: getCodeError(error.code), isCodeWrong: true };
 
   const { error: changeError } = await supabase.auth.updateUser({ password });
   // Her old password after all: nothing to change, and it's right

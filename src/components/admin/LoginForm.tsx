@@ -8,6 +8,7 @@ import {
   resetPassword,
   type LoginState,
 } from "@/app/admin/actions";
+import CodeInput from "@/components/admin/CodeInput";
 import PasswordInput from "@/components/admin/PasswordInput";
 import ResendButton from "@/components/admin/ResendButton";
 import { inputStyle } from "@/components/FormField";
@@ -104,7 +105,7 @@ function CodeStep({ first, onRestart }: CodeStepProps) {
 
       <form action={action} className="mt-5 space-y-5">
         <input type="hidden" name="email" value={sent.email} />
-        <CodeInput />
+        <CodeInput answer={state} />
         <ErrorText>{state.error}</ErrorText>
         <button type="submit" disabled={isPending} className={submitButton}>
           {isPending ? "ثانية وحدة..." : "دخول"}
@@ -125,36 +126,8 @@ function SentText({ sent }: { sent: LoginState }) {
   if (sent.error) return <ErrorText>{sent.error}</ErrorText>;
   return (
     <p role="status" className="text-center leading-7">
-      بعتنا كود على{" "}
-      <bdi dir="ltr" className="font-medium">
-        {sent.email}
-      </bdi>
-      . إذا ما لقيتيه، شوفي الـ Spam.
+      بعتنا كود على إيميلك. إذا ما لقيتيه، شوفي الـ Spam.
     </p>
-  );
-}
-
-function CodeInput() {
-  // Kept here, so another mistake in the form doesn't empty it
-  const [code, setCode] = useState("");
-
-  return (
-    <label className="block font-medium">
-      الكود
-      <input
-        type="text"
-        name="code"
-        required
-        autoFocus
-        dir="ltr"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={12}
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        className={`${inputStyle} text-center text-2xl font-bold tracking-[0.3em]`}
-      />
-    </label>
   );
 }
 
@@ -243,7 +216,7 @@ function NewPassword(links: CodeLinksProps) {
           autoComplete="username"
           value={links.sent.email}
         />
-        <CodeInput />
+        <CodeInput answer={state} />
         <PasswordInput
           label="كلمة السر الجديدة (10 أحرف على الأقل)"
           name="password"

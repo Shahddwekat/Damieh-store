@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
-import { readCode } from "@/lib/login-code";
+import { codeLength, readCode } from "@/lib/login-code";
 import { checkNewPassword } from "@/lib/new-password";
 import { createPublicClient } from "@/lib/supabase";
 
@@ -18,6 +18,7 @@ export type EmailState = {
   // Which of the two codes comes next
   step?: "new" | "old";
   isDone?: boolean;
+  isCodeWrong?: boolean;
 };
 
 const connectionError = "ما قدرنا نغيّره هلأ. جربي بعد شوي.";
@@ -122,7 +123,8 @@ export async function confirmEmail(
   const newEmail = String(form.get("newEmail") ?? "");
   const step = form.get("step") === "old" ? "old" : "new";
   const token = readCode(form.get("code"));
-  if (token.length < 6) return { ...previous, error: "اكتبي الكود كامل." };
+  if (token.length < codeLength)
+    return { ...previous, isCodeWrong: false, error: "اكتبي الكود كامل." };
 
   // On the side too: a good code logs in, and the dashboard already is
   const client = createPublicClient();
@@ -136,6 +138,7 @@ export async function confirmEmail(
   if (error) {
     return {
       ...previous,
+      isCodeWrong: true,
       error:
         error.code === "otp_expired"
           ? "الكود غلط أو خلص وقته."
