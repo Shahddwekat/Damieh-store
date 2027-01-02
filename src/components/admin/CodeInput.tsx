@@ -27,7 +27,7 @@ export default function CodeInput({ answer }: CodeInputProps) {
   return (
     <label className="block font-medium">
       الكود
-      <span dir="ltr" className="group relative mt-2 flex gap-2">
+      <span dir="ltr" className="group relative mt-2 flex gap-1.5 sm:gap-2">
         {Array.from({ length: codeLength }, (_, index) => (
           <span
             key={index}
