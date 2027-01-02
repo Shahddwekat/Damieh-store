@@ -131,6 +131,7 @@ export const settingsSchema = z.object({
       (value) => value === "" || /^[1-9]\d{7,14}$/.test(value),
       "اكتبي الرقم مع المقدمة، مثل 970599123456",
     ),
+  registerNumber: z.string().trim().max(40, "الرقم طويل"),
   instagramUrl: link,
   tiktokUrl: link,
   staleMonths: z

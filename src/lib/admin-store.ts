@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin";
 import type { CouponKind } from "@/lib/money";
+import type { StorePage } from "@/lib/store-pages";
 import type { HeroStyle } from "@/lib/types";
 
 export type Dashboard = {
@@ -96,6 +97,7 @@ export type AdminSettings = {
   low_stock_limit: number;
   stale_months: number;
   erase_months: number;
+  register_number: string | null;
 };
 
 export async function getAdminSettings() {
@@ -105,12 +107,26 @@ export async function getAdminSettings() {
     .select(
       `hero_title, hero_text, hero_style, hero_images, announcement,
        whatsapp_number, instagram_url, tiktok_url, low_stock_limit,
-       stale_months, erase_months`,
+       stale_months, erase_months, register_number`,
     )
     .single()
     .overrideTypes<AdminSettings, { merge: false }>();
 
   if (error) throw new Error(`Could not load settings: ${error.message}`);
+  return data;
+}
+
+export type AdminStorePage = StorePage & { is_visible: boolean };
+
+export async function getAdminStorePages() {
+  const supabase = await requireAdmin();
+  const { data, error } = await supabase
+    .from("store_pages")
+    .select("slug, title, body, is_visible")
+    .order("sort_order")
+    .overrideTypes<AdminStorePage[], { merge: false }>();
+
+  if (error) throw new Error(`Could not load the pages: ${error.message}`);
   return data;
 }
 

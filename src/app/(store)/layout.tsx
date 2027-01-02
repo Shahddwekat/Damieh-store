@@ -1,16 +1,22 @@
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { CartProvider } from "@/context/CartContext";
-import { getCatalog, getCategories, getSettings } from "@/lib/store-data";
+import {
+  getCatalog,
+  getCategories,
+  getSettings,
+  getStorePages,
+} from "@/lib/store-data";
 
 // Everything customers see. The dashboard has its own layout.
 export default async function StoreLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [catalog, categories, settings] = await Promise.all([
+  const [catalog, categories, settings, pages] = await Promise.all([
     getCatalog(),
     getCategories(),
     getSettings(),
+    getStorePages(),
   ]);
 
   return (
@@ -22,7 +28,7 @@ export default async function StoreLayout({
       )}
       <Header categories={categories} />
       {children}
-      <Footer settings={settings} />
+      <Footer settings={settings} pages={pages} />
     </CartProvider>
   );
 }

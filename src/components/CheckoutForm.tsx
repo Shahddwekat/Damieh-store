@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,11 +11,14 @@ import FormField, { inputStyle } from "@/components/FormField";
 import { useCart } from "@/context/CartContext";
 import { checkoutSchema, type CheckoutInput } from "@/lib/checkout-schema";
 import { getDiscount, roundMoney } from "@/lib/money";
+import type { StorePage } from "@/lib/store-pages";
 import type { Coupon, DeliveryRegion } from "@/lib/types";
 
 type CheckoutFormProps = {
   regions: DeliveryRegion[];
   hasCoupons: boolean;
+  // The pages a customer agrees to when she orders
+  terms: StorePage[];
 };
 
 const emptyForm: CheckoutInput = {
@@ -32,6 +35,7 @@ const emptyForm: CheckoutInput = {
 export default function CheckoutForm({
   regions,
   hasCoupons,
+  terms,
 }: CheckoutFormProps) {
   const router = useRouter();
   const { products, items, subtotal, isReady, clearCart } = useCart();
@@ -319,6 +323,25 @@ export default function CheckoutForm({
           {serverError && (
             <p role="alert" className="mt-4 font-medium text-error">
               {serverError}
+            </p>
+          )}
+
+          {terms.length > 0 && (
+            <p className="mt-6 text-sm leading-6 text-muted">
+              لما تأكدي الطلب، بتوافقي على{" "}
+              {terms.map((page, index) => (
+                <Fragment key={page.slug}>
+                  {index > 0 && " و"}
+                  <Link
+                    href={`/info/${page.slug}`}
+                    target="_blank"
+                    className="underline underline-offset-4 hover:text-action"
+                  >
+                    {page.title}
+                  </Link>
+                </Fragment>
+              ))}
+              .
             </p>
           )}
 

@@ -18,6 +18,7 @@ import {
   type SettingsInput,
 } from "@/lib/dashboard-schemas";
 import { imageBucket } from "@/lib/images";
+import { storePageSchema, type StorePageInput } from "@/lib/store-pages";
 import type { z } from "zod";
 
 // The database answers with these codes
@@ -100,6 +101,7 @@ export async function saveSettings(input: SettingsInput): Promise<SaveResult> {
       low_stock_limit: settings.lowStockLimit,
       stale_months: settings.staleMonths,
       erase_months: settings.eraseMonths,
+      register_number: settings.registerNumber || null,
     })
     .eq("id", 1);
   if (error) return failed(error);
@@ -110,6 +112,19 @@ export async function saveSettings(input: SettingsInput): Promise<SaveResult> {
   );
   if (unused.length > 0) await supabase.storage.from(imageBucket).remove(unused);
   return showChanges();
+}
+
+export async function saveStorePage(input: StorePageInput): Promise<SaveResult> {
+  const supabase = await requireAdmin();
+  const result = storePageSchema.safeParse(input);
+  if (!result.success) return invalid(result.error);
+
+  const { slug, body, isVisible } = result.data;
+  const { error } = await supabase
+    .from("store_pages")
+    .update({ body, is_visible: isVisible })
+    .eq("slug", slug);
+  return error ? failed(error) : showChanges();
 }
 
 export async function addCoupon(input: CouponInput): Promise<SaveResult> {

@@ -2,13 +2,15 @@ import Link from "next/link";
 import { Package } from "lucide-react";
 import { FaInstagram, FaTiktok } from "react-icons/fa6";
 import Logo from "@/components/Logo";
+import type { StorePage } from "@/lib/store-pages";
 import type { StoreSettings } from "@/lib/types";
 
 type FooterProps = {
   settings: StoreSettings;
+  pages: StorePage[];
 };
 
-export default function Footer({ settings }: FooterProps) {
+export default function Footer({ settings, pages }: FooterProps) {
   // An account without a link is not shown
   const socialLinks = [
     { name: "إنستغرام", href: settings.instagramUrl, Icon: FaInstagram },
@@ -47,6 +49,30 @@ export default function Footer({ settings }: FooterProps) {
           ))}
         </nav>
       </div>
+
+      {(pages.length > 0 || settings.registerNumber) && (
+        <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center gap-x-8 gap-y-3 px-4 md:flex-row md:justify-between">
+          <nav
+            aria-label="معلومات المتجر"
+            className="flex flex-wrap justify-center gap-x-6"
+          >
+            {pages.map((page) => (
+              <Link
+                key={page.slug}
+                href={`/info/${page.slug}`}
+                className="flex min-h-11 items-center font-medium underline-offset-8 hover:underline"
+              >
+                {page.title}
+              </Link>
+            ))}
+          </nav>
+          {settings.registerNumber && (
+            <p className="font-medium">
+              رقم السجل: <bdi>{settings.registerNumber}</bdi>
+            </p>
+          )}
+        </div>
+      )}
     </footer>
   );
 }

@@ -61,6 +61,7 @@ export type StoreSettings = {
   whatsappNumber: string;
   instagramUrl: string;
   tiktokUrl: string;
+  registerNumber: string;
 };
 
 export type DeliveryRegion = {

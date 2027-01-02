@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { sortModels } from "@/lib/phone-models";
+import type { StorePage } from "@/lib/store-pages";
 import { supabase } from "@/lib/supabase";
 import type {
   Catalog,
@@ -138,7 +139,7 @@ export async function getSettings(): Promise<StoreSettings> {
   const { data, error } = await supabase
     .from("store_settings")
     .select(
-      "hero_title, hero_text, hero_style, hero_images, announcement, whatsapp_number, instagram_url, tiktok_url",
+      "hero_title, hero_text, hero_style, hero_images, announcement, whatsapp_number, instagram_url, tiktok_url, register_number",
     )
     .single();
 
@@ -153,7 +154,25 @@ export async function getSettings(): Promise<StoreSettings> {
     whatsappNumber: data.whatsapp_number ?? "",
     instagramUrl: data.instagram_url ?? "",
     tiktokUrl: data.tiktok_url ?? "",
+    registerNumber: data.register_number ?? "",
   };
+}
+
+// Only the pages that are finished and visible
+export async function getStorePages(): Promise<StorePage[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+
+  const { data, error } = await supabase
+    .from("store_pages")
+    .select("slug, title, body")
+    .eq("is_visible", true)
+    .order("sort_order")
+    .overrideTypes<StorePage[], { merge: false }>();
+
+  if (error) throw new Error(`Could not load the pages: ${error.message}`);
+  return data;
 }
 
 type RegionRow = {

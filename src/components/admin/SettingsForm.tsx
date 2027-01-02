@@ -41,6 +41,7 @@ export default function SettingsForm({
     lowStockLimit: String(settings.low_stock_limit),
     staleMonths: String(settings.stale_months),
     eraseMonths: String(settings.erase_months),
+    registerNumber: settings.register_number ?? "",
   });
 
   const [heroStyle, setHeroStyle] = useState(settings.hero_style);
@@ -190,6 +191,13 @@ export default function SettingsForm({
             {(field) => (
               <input {...field} {...bind("tiktokUrl")} type="url" dir="ltr" />
             )}
+          </FormField>
+          <FormField
+            label="رقم المتجر بسجل التجارة الإلكترونية"
+            optional
+            error={errors.registerNumber}
+          >
+            {(field) => <input {...field} {...bind("registerNumber")} />}
           </FormField>
         </section>
 
