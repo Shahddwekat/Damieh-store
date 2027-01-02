@@ -4,8 +4,9 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { readCode } from "@/lib/login-code";
+import { checkNewPassword } from "@/lib/new-password";
 import { isOrderStatus } from "@/lib/order-status";
-import { supabase as publicClient } from "@/lib/supabase";
+import { createPublicClient, supabase as publicClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-server";
 
 export type FormState = { error: string };
@@ -17,7 +18,7 @@ export type LoginState = FormState & {
   sentAt?: number;
 };
 
-const notAdmin = "هالحساب ما إله صلاحية يفتح لوحة التحكم.";
+const notAdmin = "هالحساب ما إله صلاحية يدخل على الإدارة.";
 
 // Only sends the email. Typing the code is what logs in.
 async function sendCode(email: string): Promise<LoginState> {
@@ -36,6 +37,12 @@ async function sendCode(email: string): Promise<LoginState> {
         ? "ما بقدر نبعت كود جديد هلأ. إذا وصلك كود من شوي استعمليه، أو جربي بعد دقيقة."
         : "ما قدرنا نبعت الكود على الإيميل. جربي بعد شوي.",
   };
+}
+
+function getCodeError(code: string | undefined) {
+  return code === "otp_expired"
+    ? "الكود غلط أو خلص وقته."
+    : "ما قدرنا نفحص الكود. جربي بعد شوي.";
 }
 
 export async function login(
@@ -72,11 +79,11 @@ export async function login(
   };
 }
 
-export async function resendCode(
+export async function requestCode(
   _previous: LoginState,
   form: FormData,
 ): Promise<LoginState> {
-  return sendCode(String(form.get("email") ?? ""));
+  return sendCode(String(form.get("email") ?? "").trim());
 }
 
 export async function checkCode(
@@ -92,19 +99,64 @@ export async function checkCode(
     token,
     type: "email",
   });
-  if (error) {
-    return {
-      error:
-        error.code === "otp_expired"
-          ? "الكود غلط أو خلص وقته."
-          : "ما قدرنا نفحص الكود. جربي بعد شوي.",
-    };
-  }
+  if (error) return { error: getCodeError(error.code) };
 
   const { data: isDone } = await supabase.rpc("finish_admin_login");
   if (!isDone) {
     await supabase.auth.signOut({ scope: "local" });
     return { error: "مر وقت طويل. ارجعي واكتبي كلمة السر من جديد." };
+  }
+  redirect("/admin");
+}
+
+// For a forgotten password: the code proves who she is
+export async function resetPassword(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const email = String(form.get("email") ?? "");
+  const password = String(form.get("password") ?? "");
+  const token = readCode(form.get("code"));
+
+  // Checked first, because a code works only once
+  if (token.length < 6) return { error: "اكتبي الكود كامل." };
+  const passwordError = checkNewPassword(form);
+  if (passwordError) return { error: passwordError };
+
+  const supabase = await createAdminClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: "email",
+  });
+  if (error) return { error: getCodeError(error.code) };
+
+  const { error: changeError } = await supabase.auth.updateUser({ password });
+  // Her old password after all: nothing to change, and it's right
+  if (changeError && changeError.code !== "same_password") {
+    console.error("The password was not reset:", changeError);
+    await supabase.auth.signOut({ scope: "local" });
+    return {
+      error:
+        changeError.code === "weak_password"
+          ? "كلمة السر الجديدة سهلة. اطلبي كود جديد واختاري وحدة أصعب."
+          : "ما قدرنا نغيّر كلمة السر. اطلبي كود جديد وجربي.",
+    };
+  }
+
+  // The same two steps as every login: the new password, then the code that
+  // was just used. So nobody has to wait for a second email.
+  const side = createPublicClient();
+  await side.auth.signInWithPassword({ email, password });
+  const { data: answer } = await side.rpc("start_admin_login");
+  await side.auth.signOut({ scope: "local" });
+
+  const isDone =
+    answer === "ok" ||
+    (answer === "code" && (await supabase.rpc("finish_admin_login")).data);
+  if (!isDone) {
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/admin/login?changed=1");
   }
   redirect("/admin");
 }

@@ -6,6 +6,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { readCode } from "@/lib/login-code";
+import { checkNewPassword } from "@/lib/new-password";
 import { createPublicClient } from "@/lib/supabase";
 
 export type PasswordState = { error: string };
@@ -48,16 +49,8 @@ export async function changePassword(
   const current = String(form.get("current") ?? "");
   const password = String(form.get("password") ?? "");
 
-  if (password.length < 10) {
-    return { error: "كلمة السر الجديدة لازم تكون 10 أحرف على الأقل." };
-  }
-  // Supabase reads only the first 72 bytes, and an Arabic letter takes two
-  if (new TextEncoder().encode(password).length > 72) {
-    return { error: "كلمة السر الجديدة طويلة كثير." };
-  }
-  if (password !== form.get("repeat")) {
-    return { error: "كلمة السر الجديدة مش نفسها بالمرتين." };
-  }
+  const passwordError = checkNewPassword(form);
+  if (passwordError) return { error: passwordError };
 
   const { client, error } = await checkPassword(await getEmail(), current);
   if (error) return { error: getPasswordError(error) };

@@ -5,7 +5,7 @@ import { logout } from "@/app/admin/actions";
 import Logo from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "لوحة التحكم | ضَمّة",
+  title: "الإدارة | ضَمّة",
   robots: { index: false },
 };
 
@@ -28,13 +28,13 @@ export default function AdminLayout({
     <>
       <header className="print:hidden border-b border-ink/10 bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 py-2">
-          <Link href="/admin" aria-label="لوحة التحكم">
+          <Link href="/admin" aria-label="الإدارة">
             <Logo className="w-16 text-brand" />
           </Link>
 
           {/* On phones, the sections get their own row under the logo */}
           <nav
-            aria-label="أقسام لوحة التحكم"
+            aria-label="أقسام الإدارة"
             className="order-last -mx-4 w-screen overflow-x-auto px-4 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:ps-4"
           >
             <div className="flex w-max gap-5">
